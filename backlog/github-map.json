@@ -1,0 +1,2224 @@
+{
+  "E01": {
+    "number": 1,
+    "id": 6736392169,
+    "node_id": "I_kwDOWDnbp88AAAABkYUv6Q",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/1",
+    "linked": true,
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKYQ"
+  },
+  "E01-01": {
+    "number": 2,
+    "id": 6736394032,
+    "node_id": "I_kwDOWDnbp88AAAABkYU3MA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/2",
+    "linked": true,
+    "parent": "E01",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKZE"
+  },
+  "E01-01a": {
+    "number": 3,
+    "id": 6736395978,
+    "node_id": "I_kwDOWDnbp88AAAABkYU-yg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/3",
+    "linked": true,
+    "parent": "E01-01",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKZs"
+  },
+  "E01-01b": {
+    "number": 4,
+    "id": 6736397838,
+    "node_id": "I_kwDOWDnbp88AAAABkYVGDg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/4",
+    "linked": true,
+    "parent": "E01-01",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKaU"
+  },
+  "E01-02": {
+    "number": 5,
+    "id": 6736399716,
+    "node_id": "I_kwDOWDnbp88AAAABkYVNZA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/5",
+    "linked": true,
+    "parent": "E01",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKa0"
+  },
+  "E01-02a": {
+    "number": 6,
+    "id": 6736401627,
+    "node_id": "I_kwDOWDnbp88AAAABkYVU2w",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/6",
+    "linked": true,
+    "parent": "E01-02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKbc"
+  },
+  "E01-02b": {
+    "number": 7,
+    "id": 6736403478,
+    "node_id": "I_kwDOWDnbp88AAAABkYVcFg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/7",
+    "linked": true,
+    "parent": "E01-02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKcI"
+  },
+  "E01-02c": {
+    "number": 8,
+    "id": 6736405421,
+    "node_id": "I_kwDOWDnbp88AAAABkYVjrQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/8",
+    "linked": true,
+    "parent": "E01-02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKcw"
+  },
+  "E01-03": {
+    "number": 9,
+    "id": 6736407251,
+    "node_id": "I_kwDOWDnbp88AAAABkYVq0w",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/9",
+    "linked": true,
+    "parent": "E01",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKcc"
+  },
+  "E01-04": {
+    "number": 10,
+    "id": 6736409125,
+    "node_id": "I_kwDOWDnbp88AAAABkYVyJQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/10",
+    "linked": true,
+    "parent": "E01",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKdA"
+  },
+  "E01-04a": {
+    "number": 11,
+    "id": 6736410988,
+    "node_id": "I_kwDOWDnbp88AAAABkYV5bA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/11",
+    "linked": true,
+    "parent": "E01-04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKd0"
+  },
+  "E01-04b": {
+    "number": 12,
+    "id": 6736412746,
+    "node_id": "I_kwDOWDnbp88AAAABkYWASg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/12",
+    "linked": true,
+    "parent": "E01-04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKeo"
+  },
+  "E01-05": {
+    "number": 13,
+    "id": 6736414513,
+    "node_id": "I_kwDOWDnbp88AAAABkYWHMQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/13",
+    "linked": true,
+    "parent": "E01",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKdo"
+  },
+  "E01-05a": {
+    "number": 14,
+    "id": 6736416465,
+    "node_id": "I_kwDOWDnbp88AAAABkYWO0Q",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/14",
+    "linked": true,
+    "parent": "E01-05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKfQ"
+  },
+  "E01-05b": {
+    "number": 15,
+    "id": 6736418369,
+    "node_id": "I_kwDOWDnbp88AAAABkYWWQQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/15",
+    "linked": true,
+    "parent": "E01-05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKfo"
+  },
+  "E01-06": {
+    "number": 16,
+    "id": 6736420243,
+    "node_id": "I_kwDOWDnbp88AAAABkYWdkw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/16",
+    "linked": true,
+    "parent": "E01",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKd4"
+  },
+  "E01-07": {
+    "number": 17,
+    "id": 6736422135,
+    "node_id": "I_kwDOWDnbp88AAAABkYWk9w",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/17",
+    "linked": true,
+    "parent": "E01",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKe0"
+  },
+  "E01-07a": {
+    "number": 18,
+    "id": 6736423973,
+    "node_id": "I_kwDOWDnbp88AAAABkYWsJQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/18",
+    "linked": true,
+    "parent": "E01-07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKgY"
+  },
+  "E01-07b": {
+    "number": 19,
+    "id": 6736425808,
+    "node_id": "I_kwDOWDnbp88AAAABkYWzUA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/19",
+    "linked": true,
+    "parent": "E01-07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpKgo"
+  },
+  "E02": {
+    "number": 20,
+    "id": 6736427726,
+    "node_id": "I_kwDOWDnbp88AAAABkYW6zg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/20",
+    "linked": true,
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNqu7Q"
+  },
+  "E02-01": {
+    "number": 21,
+    "id": 6736429615,
+    "node_id": "I_kwDOWDnbp88AAAABkYXCLw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/21",
+    "linked": true,
+    "parent": "E02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpLcM"
+  },
+  "E02-02": {
+    "number": 22,
+    "id": 6736431613,
+    "node_id": "I_kwDOWDnbp88AAAABkYXJ_Q",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/22",
+    "linked": true,
+    "parent": "E02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpLc0"
+  },
+  "E02-03": {
+    "number": 23,
+    "id": 6736433581,
+    "node_id": "I_kwDOWDnbp88AAAABkYXRrQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/23",
+    "linked": true,
+    "parent": "E02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpLd4"
+  },
+  "E02-03a": {
+    "number": 24,
+    "id": 6736435628,
+    "node_id": "I_kwDOWDnbp88AAAABkYXZrA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/24",
+    "linked": true,
+    "parent": "E02-03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpLeY"
+  },
+  "E02-03b": {
+    "number": 25,
+    "id": 6736437605,
+    "node_id": "I_kwDOWDnbp88AAAABkYXhZQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/25",
+    "linked": true,
+    "parent": "E02-03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpLe4"
+  },
+  "E02-04": {
+    "number": 26,
+    "id": 6736439580,
+    "node_id": "I_kwDOWDnbp88AAAABkYXpHA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/26",
+    "linked": true,
+    "parent": "E02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpLfo"
+  },
+  "E02-05": {
+    "number": 27,
+    "id": 6736441592,
+    "node_id": "I_kwDOWDnbp88AAAABkYXw-A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/27",
+    "linked": true,
+    "parent": "E02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpLgE"
+  },
+  "E02-05a": {
+    "number": 28,
+    "id": 6736443735,
+    "node_id": "I_kwDOWDnbp88AAAABkYX5Vw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/28",
+    "linked": true,
+    "parent": "E02-05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpLgY"
+  },
+  "E02-05b": {
+    "number": 29,
+    "id": 6736446021,
+    "node_id": "I_kwDOWDnbp88AAAABkYYCRQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/29",
+    "linked": true,
+    "parent": "E02-05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpLhE"
+  },
+  "E02-06": {
+    "number": 30,
+    "id": 6736448182,
+    "node_id": "I_kwDOWDnbp88AAAABkYYKtg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/30",
+    "linked": true,
+    "parent": "E02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpLhY"
+  },
+  "E02-07": {
+    "number": 31,
+    "id": 6736450195,
+    "node_id": "I_kwDOWDnbp88AAAABkYYSkw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/31",
+    "linked": true,
+    "parent": "E02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpLiE"
+  },
+  "E02-07a": {
+    "number": 32,
+    "id": 6736452181,
+    "node_id": "I_kwDOWDnbp88AAAABkYYaVQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/32",
+    "linked": true,
+    "parent": "E02-07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpLi4"
+  },
+  "E02-07b": {
+    "number": 33,
+    "id": 6736454062,
+    "node_id": "I_kwDOWDnbp88AAAABkYYhrg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/33",
+    "linked": true,
+    "parent": "E02-07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpLjc"
+  },
+  "E02-08": {
+    "number": 34,
+    "id": 6736455982,
+    "node_id": "I_kwDOWDnbp88AAAABkYYpLg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/34",
+    "linked": true,
+    "parent": "E02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNqvoo"
+  },
+  "E02-09": {
+    "number": 35,
+    "id": 6736457989,
+    "node_id": "I_kwDOWDnbp88AAAABkYYxBQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/35",
+    "linked": true,
+    "parent": "E02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNqvtI"
+  },
+  "E02-09a": {
+    "number": 36,
+    "id": 6736459866,
+    "node_id": "I_kwDOWDnbp88AAAABkYY4Wg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/36",
+    "linked": true,
+    "parent": "E02-09",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNqvwc"
+  },
+  "E02-09b": {
+    "number": 37,
+    "id": 6736461824,
+    "node_id": "I_kwDOWDnbp88AAAABkYZAAA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/37",
+    "linked": true,
+    "parent": "E02-09",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMWg"
+  },
+  "E02-09c": {
+    "number": 38,
+    "id": 6736463734,
+    "node_id": "I_kwDOWDnbp88AAAABkYZHdg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/38",
+    "linked": true,
+    "parent": "E02-09",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMW4"
+  },
+  "E02-10": {
+    "number": 39,
+    "id": 6736465591,
+    "node_id": "I_kwDOWDnbp88AAAABkYZOtw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/39",
+    "linked": true,
+    "parent": "E02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMXg"
+  },
+  "E02-10a": {
+    "number": 40,
+    "id": 6736467524,
+    "node_id": "I_kwDOWDnbp88AAAABkYZWRA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/40",
+    "linked": true,
+    "parent": "E02-10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMYI"
+  },
+  "E02-10b": {
+    "number": 41,
+    "id": 6736469363,
+    "node_id": "I_kwDOWDnbp88AAAABkYZdcw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/41",
+    "linked": true,
+    "parent": "E02-10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMZE"
+  },
+  "E02-11": {
+    "number": 42,
+    "id": 6736471272,
+    "node_id": "I_kwDOWDnbp88AAAABkYZk6A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/42",
+    "linked": true,
+    "parent": "E02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMag"
+  },
+  "E02-11a": {
+    "number": 43,
+    "id": 6736473164,
+    "node_id": "I_kwDOWDnbp88AAAABkYZsTA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/43",
+    "linked": true,
+    "parent": "E02-11",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMaw"
+  },
+  "E02-11b": {
+    "number": 44,
+    "id": 6736475197,
+    "node_id": "I_kwDOWDnbp88AAAABkYZ0PQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/44",
+    "linked": true,
+    "parent": "E02-11",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMbI"
+  },
+  "E02-12": {
+    "number": 45,
+    "id": 6736477089,
+    "node_id": "I_kwDOWDnbp88AAAABkYZ7oQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/45",
+    "linked": true,
+    "parent": "E02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMbo"
+  },
+  "E02-12a": {
+    "number": 46,
+    "id": 6736479044,
+    "node_id": "I_kwDOWDnbp88AAAABkYaDRA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/46",
+    "linked": true,
+    "parent": "E02-12",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMb4"
+  },
+  "E02-12b": {
+    "number": 47,
+    "id": 6736480939,
+    "node_id": "I_kwDOWDnbp88AAAABkYaKqw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/47",
+    "linked": true,
+    "parent": "E02-12",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMcQ"
+  },
+  "E02-13": {
+    "number": 48,
+    "id": 6736482828,
+    "node_id": "I_kwDOWDnbp88AAAABkYaSDA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/48",
+    "linked": true,
+    "parent": "E02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMck"
+  },
+  "E03": {
+    "number": 49,
+    "id": 6736484761,
+    "node_id": "I_kwDOWDnbp88AAAABkYaZmQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/49",
+    "linked": true,
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMdE"
+  },
+  "E03-01": {
+    "number": 50,
+    "id": 6736486689,
+    "node_id": "I_kwDOWDnbp88AAAABkYahIQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/50",
+    "linked": true,
+    "parent": "E03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMdw"
+  },
+  "E03-01a": {
+    "number": 51,
+    "id": 6736488651,
+    "node_id": "I_kwDOWDnbp88AAAABkYaoyw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/51",
+    "linked": true,
+    "parent": "E03-01",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMeQ"
+  },
+  "E03-01b": {
+    "number": 52,
+    "id": 6736490579,
+    "node_id": "I_kwDOWDnbp88AAAABkYawUw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/52",
+    "linked": true,
+    "parent": "E03-01",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMe8"
+  },
+  "E03-02": {
+    "number": 53,
+    "id": 6736492588,
+    "node_id": "I_kwDOWDnbp88AAAABkYa4LA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/53",
+    "linked": true,
+    "parent": "E03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMfU"
+  },
+  "E03-02a": {
+    "number": 54,
+    "id": 6736494714,
+    "node_id": "I_kwDOWDnbp88AAAABkYbAeg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/54",
+    "linked": true,
+    "parent": "E03-02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMf0"
+  },
+  "E03-02b": {
+    "number": 55,
+    "id": 6736496807,
+    "node_id": "I_kwDOWDnbp88AAAABkYbIpw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/55",
+    "linked": true,
+    "parent": "E03-02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMgY"
+  },
+  "E03-03": {
+    "number": 56,
+    "id": 6736498816,
+    "node_id": "I_kwDOWDnbp88AAAABkYbQgA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/56",
+    "linked": true,
+    "parent": "E03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMgc"
+  },
+  "E03-03a": {
+    "number": 57,
+    "id": 6736500843,
+    "node_id": "I_kwDOWDnbp88AAAABkYbYaw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/57",
+    "linked": true,
+    "parent": "E03-03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMhA"
+  },
+  "E03-03b": {
+    "number": 58,
+    "id": 6736502822,
+    "node_id": "I_kwDOWDnbp88AAAABkYbgJg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/58",
+    "linked": true,
+    "parent": "E03-03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMhg"
+  },
+  "E03-04": {
+    "number": 59,
+    "id": 6736504714,
+    "node_id": "I_kwDOWDnbp88AAAABkYbnig",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/59",
+    "linked": true,
+    "parent": "E03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMgw"
+  },
+  "E03-04a": {
+    "number": 60,
+    "id": 6736506507,
+    "node_id": "I_kwDOWDnbp88AAAABkYbuiw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/60",
+    "linked": true,
+    "parent": "E03-04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMiI"
+  },
+  "E03-04b": {
+    "number": 61,
+    "id": 6736508418,
+    "node_id": "I_kwDOWDnbp88AAAABkYb2Ag",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/61",
+    "linked": true,
+    "parent": "E03-04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMk0"
+  },
+  "E03-05": {
+    "number": 62,
+    "id": 6736510300,
+    "node_id": "I_kwDOWDnbp88AAAABkYb9XA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/62",
+    "linked": true,
+    "parent": "E03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMhI"
+  },
+  "E03-05a": {
+    "number": 63,
+    "id": 6736512321,
+    "node_id": "I_kwDOWDnbp88AAAABkYcFQQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/63",
+    "linked": true,
+    "parent": "E03-05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMjU"
+  },
+  "E03-05b": {
+    "number": 64,
+    "id": 6736514212,
+    "node_id": "I_kwDOWDnbp88AAAABkYcMpA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/64",
+    "linked": true,
+    "parent": "E03-05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMj4"
+  },
+  "E03-06": {
+    "number": 65,
+    "id": 6736516052,
+    "node_id": "I_kwDOWDnbp88AAAABkYcT1A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/65",
+    "linked": true,
+    "parent": "E03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMhw"
+  },
+  "E03-06a": {
+    "number": 66,
+    "id": 6736517928,
+    "node_id": "I_kwDOWDnbp88AAAABkYcbKA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/66",
+    "linked": true,
+    "parent": "E03-06",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMjo"
+  },
+  "E03-06b": {
+    "number": 67,
+    "id": 6736519831,
+    "node_id": "I_kwDOWDnbp88AAAABkYcilw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/67",
+    "linked": true,
+    "parent": "E03-06",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMkc"
+  },
+  "E03-07": {
+    "number": 68,
+    "id": 6736521957,
+    "node_id": "I_kwDOWDnbp88AAAABkYcq5Q",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/68",
+    "linked": true,
+    "parent": "E03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMio"
+  },
+  "E03-07a": {
+    "number": 69,
+    "id": 6736524063,
+    "node_id": "I_kwDOWDnbp88AAAABkYczHw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/69",
+    "linked": true,
+    "parent": "E03-07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMlM"
+  },
+  "E03-07b": {
+    "number": 70,
+    "id": 6736526196,
+    "node_id": "I_kwDOWDnbp88AAAABkYc7dA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/70",
+    "linked": true,
+    "parent": "E03-07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMls"
+  },
+  "E03-08": {
+    "number": 71,
+    "id": 6736528202,
+    "node_id": "I_kwDOWDnbp88AAAABkYdDSg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/71",
+    "linked": true,
+    "parent": "E03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMjA"
+  },
+  "E03-09": {
+    "number": 72,
+    "id": 6736530156,
+    "node_id": "I_kwDOWDnbp88AAAABkYdK7A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/72",
+    "linked": true,
+    "parent": "E03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpMjc"
+  },
+  "E04": {
+    "number": 73,
+    "id": 6736531989,
+    "node_id": "I_kwDOWDnbp88AAAABkYdSFQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/73",
+    "linked": true,
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpNRg"
+  },
+  "E04-01": {
+    "number": 74,
+    "id": 6736533915,
+    "node_id": "I_kwDOWDnbp88AAAABkYdZmw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/74",
+    "linked": true,
+    "parent": "E04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpNRw"
+  },
+  "E04-01a": {
+    "number": 75,
+    "id": 6736535836,
+    "node_id": "I_kwDOWDnbp88AAAABkYdhHA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/75",
+    "linked": true,
+    "parent": "E04-01",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpNSE"
+  },
+  "E04-01b": {
+    "number": 76,
+    "id": 6736537610,
+    "node_id": "I_kwDOWDnbp88AAAABkYdoCg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/76",
+    "linked": true,
+    "parent": "E04-01",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpNSU"
+  },
+  "E04-02": {
+    "number": 77,
+    "id": 6736539819,
+    "node_id": "I_kwDOWDnbp88AAAABkYdwqw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/77",
+    "linked": true,
+    "parent": "E04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpNSo"
+  },
+  "E04-02a": {
+    "number": 78,
+    "id": 6736541752,
+    "node_id": "I_kwDOWDnbp88AAAABkYd4OA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/78",
+    "linked": true,
+    "parent": "E04-02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpNS8"
+  },
+  "E04-02b": {
+    "number": 79,
+    "id": 6736543707,
+    "node_id": "I_kwDOWDnbp88AAAABkYd_2w",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/79",
+    "linked": true,
+    "parent": "E04-02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpNTI"
+  },
+  "E04-03": {
+    "number": 80,
+    "id": 6736545878,
+    "node_id": "I_kwDOWDnbp88AAAABkYeIVg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/80",
+    "linked": true,
+    "parent": "E04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpNTg"
+  },
+  "E04-04": {
+    "number": 81,
+    "id": 6736548296,
+    "node_id": "I_kwDOWDnbp88AAAABkYeRyA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/81",
+    "linked": true,
+    "parent": "E04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpNTw"
+  },
+  "E04-04a": {
+    "number": 82,
+    "id": 6736550624,
+    "node_id": "I_kwDOWDnbp88AAAABkYea4A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/82",
+    "linked": true,
+    "parent": "E04-04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpNUA"
+  },
+  "E04-04b": {
+    "number": 83,
+    "id": 6736552717,
+    "node_id": "I_kwDOWDnbp88AAAABkYejDQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/83",
+    "linked": true,
+    "parent": "E04-04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpNUQ"
+  },
+  "E04-04c": {
+    "number": 84,
+    "id": 6736554660,
+    "node_id": "I_kwDOWDnbp88AAAABkYeqpA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/84",
+    "linked": true,
+    "parent": "E04-04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpNUo"
+  },
+  "E04-05": {
+    "number": 85,
+    "id": 6736556586,
+    "node_id": "I_kwDOWDnbp88AAAABkYeyKg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/85",
+    "linked": true,
+    "parent": "E04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNqv0A"
+  },
+  "E04-06": {
+    "number": 86,
+    "id": 6736558570,
+    "node_id": "I_kwDOWDnbp88AAAABkYe56g",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/86",
+    "linked": true,
+    "parent": "E04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNqv48"
+  },
+  "E04-07": {
+    "number": 87,
+    "id": 6736560509,
+    "node_id": "I_kwDOWDnbp88AAAABkYfBfQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/87",
+    "linked": true,
+    "parent": "E04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpNdc"
+  },
+  "E05": {
+    "number": 88,
+    "id": 6736562472,
+    "node_id": "I_kwDOWDnbp88AAAABkYfJKA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/88",
+    "linked": true,
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOT4"
+  },
+  "E05-01": {
+    "number": 89,
+    "id": 6736564432,
+    "node_id": "I_kwDOWDnbp88AAAABkYfQ0A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/89",
+    "linked": true,
+    "parent": "E05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOU0"
+  },
+  "E05-02": {
+    "number": 90,
+    "id": 6736566402,
+    "node_id": "I_kwDOWDnbp88AAAABkYfYgg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/90",
+    "linked": true,
+    "parent": "E05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOVM"
+  },
+  "E05-02a": {
+    "number": 91,
+    "id": 6736568596,
+    "node_id": "I_kwDOWDnbp88AAAABkYfhFA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/91",
+    "linked": true,
+    "parent": "E05-02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOVs"
+  },
+  "E05-02b": {
+    "number": 92,
+    "id": 6736570748,
+    "node_id": "I_kwDOWDnbp88AAAABkYfpfA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/92",
+    "linked": true,
+    "parent": "E05-02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOWY"
+  },
+  "E05-03": {
+    "number": 93,
+    "id": 6736572678,
+    "node_id": "I_kwDOWDnbp88AAAABkYfxBg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/93",
+    "linked": true,
+    "parent": "E05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOVc"
+  },
+  "E05-03a": {
+    "number": 94,
+    "id": 6736574700,
+    "node_id": "I_kwDOWDnbp88AAAABkYf47A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/94",
+    "linked": true,
+    "parent": "E05-03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOW0"
+  },
+  "E05-03b": {
+    "number": 95,
+    "id": 6736576892,
+    "node_id": "I_kwDOWDnbp88AAAABkYgBfA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/95",
+    "linked": true,
+    "parent": "E05-03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOYE"
+  },
+  "E05-04": {
+    "number": 96,
+    "id": 6736578920,
+    "node_id": "I_kwDOWDnbp88AAAABkYgJaA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/96",
+    "linked": true,
+    "parent": "E05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOWA"
+  },
+  "E05-04a": {
+    "number": 97,
+    "id": 6736580904,
+    "node_id": "I_kwDOWDnbp88AAAABkYgRKA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/97",
+    "linked": true,
+    "parent": "E05-04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOXg"
+  },
+  "E05-04b": {
+    "number": 98,
+    "id": 6736583037,
+    "node_id": "I_kwDOWDnbp88AAAABkYgZfQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/98",
+    "linked": true,
+    "parent": "E05-04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOYU"
+  },
+  "E05-05": {
+    "number": 99,
+    "id": 6736585088,
+    "node_id": "I_kwDOWDnbp88AAAABkYghgA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/99",
+    "linked": true,
+    "parent": "E05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOWo"
+  },
+  "E05-06": {
+    "number": 100,
+    "id": 6736587063,
+    "node_id": "I_kwDOWDnbp88AAAABkYgpNw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/100",
+    "linked": true,
+    "parent": "E05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOXU"
+  },
+  "E05-06a": {
+    "number": 101,
+    "id": 6736588965,
+    "node_id": "I_kwDOWDnbp88AAAABkYgwpQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/101",
+    "linked": true,
+    "parent": "E05-06",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOY0"
+  },
+  "E05-06b": {
+    "number": 102,
+    "id": 6736590800,
+    "node_id": "I_kwDOWDnbp88AAAABkYg30A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/102",
+    "linked": true,
+    "parent": "E05-06",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOZM"
+  },
+  "E05-07": {
+    "number": 103,
+    "id": 6736592826,
+    "node_id": "I_kwDOWDnbp88AAAABkYg_ug",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/103",
+    "linked": true,
+    "parent": "E05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOXs"
+  },
+  "E06": {
+    "number": 104,
+    "id": 6736594759,
+    "node_id": "I_kwDOWDnbp88AAAABkYhHRw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/104",
+    "linked": true,
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOZw"
+  },
+  "E06-01": {
+    "number": 105,
+    "id": 6736596593,
+    "node_id": "I_kwDOWDnbp88AAAABkYhOcQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/105",
+    "linked": true,
+    "parent": "E06",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOaA"
+  },
+  "E06-01a": {
+    "number": 106,
+    "id": 6736598625,
+    "node_id": "I_kwDOWDnbp88AAAABkYhWYQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/106",
+    "linked": true,
+    "parent": "E06-01",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOaY"
+  },
+  "E06-01b": {
+    "number": 107,
+    "id": 6736600791,
+    "node_id": "I_kwDOWDnbp88AAAABkYhe1w",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/107",
+    "linked": true,
+    "parent": "E06-01",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOa0"
+  },
+  "E06-02": {
+    "number": 108,
+    "id": 6736602836,
+    "node_id": "I_kwDOWDnbp88AAAABkYhm1A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/108",
+    "linked": true,
+    "parent": "E06",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpObM"
+  },
+  "E06-03": {
+    "number": 109,
+    "id": 6736604728,
+    "node_id": "I_kwDOWDnbp88AAAABkYhuOA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/109",
+    "linked": true,
+    "parent": "E06",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpObY"
+  },
+  "E06-04": {
+    "number": 110,
+    "id": 6736606575,
+    "node_id": "I_kwDOWDnbp88AAAABkYh1bw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/110",
+    "linked": true,
+    "parent": "E06",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpObk"
+  },
+  "E06-04a": {
+    "number": 111,
+    "id": 6736608547,
+    "node_id": "I_kwDOWDnbp88AAAABkYh9Iw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/111",
+    "linked": true,
+    "parent": "E06-04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOdg"
+  },
+  "E06-04b": {
+    "number": 112,
+    "id": 6736610626,
+    "node_id": "I_kwDOWDnbp88AAAABkYiFQg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/112",
+    "linked": true,
+    "parent": "E06-04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOd4"
+  },
+  "E06-05": {
+    "number": 113,
+    "id": 6736612495,
+    "node_id": "I_kwDOWDnbp88AAAABkYiMjw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/113",
+    "linked": true,
+    "parent": "E06",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOcI"
+  },
+  "E06-06": {
+    "number": 114,
+    "id": 6736614479,
+    "node_id": "I_kwDOWDnbp88AAAABkYiUTw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/114",
+    "linked": true,
+    "parent": "E06",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOcs"
+  },
+  "E06-07": {
+    "number": 115,
+    "id": 6736616441,
+    "node_id": "I_kwDOWDnbp88AAAABkYib-Q",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/115",
+    "linked": true,
+    "parent": "E06",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOdM"
+  },
+  "E06-07a": {
+    "number": 116,
+    "id": 6736618460,
+    "node_id": "I_kwDOWDnbp88AAAABkYij3A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/116",
+    "linked": true,
+    "parent": "E06-07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOgI"
+  },
+  "E06-07b": {
+    "number": 117,
+    "id": 6736620667,
+    "node_id": "I_kwDOWDnbp88AAAABkYisew",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/117",
+    "linked": true,
+    "parent": "E06-07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOgo"
+  },
+  "E06-08": {
+    "number": 118,
+    "id": 6736622786,
+    "node_id": "I_kwDOWDnbp88AAAABkYi0wg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/118",
+    "linked": true,
+    "parent": "E06",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOd0"
+  },
+  "E06-09": {
+    "number": 119,
+    "id": 6736624774,
+    "node_id": "I_kwDOWDnbp88AAAABkYi8hg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/119",
+    "linked": true,
+    "parent": "E06",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOeY"
+  },
+  "E06-09a": {
+    "number": 120,
+    "id": 6736628121,
+    "node_id": "I_kwDOWDnbp88AAAABkYjJmQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/120",
+    "linked": true,
+    "parent": "E06-09",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOhk"
+  },
+  "E06-09b": {
+    "number": 121,
+    "id": 6736630094,
+    "node_id": "I_kwDOWDnbp88AAAABkYjRTg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/121",
+    "linked": true,
+    "parent": "E06-09",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOic"
+  },
+  "E06-10": {
+    "number": 122,
+    "id": 6736632102,
+    "node_id": "I_kwDOWDnbp88AAAABkYjZJg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/122",
+    "linked": true,
+    "parent": "E06",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOew"
+  },
+  "E06-10a": {
+    "number": 123,
+    "id": 6736633948,
+    "node_id": "I_kwDOWDnbp88AAAABkYjgXA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/123",
+    "linked": true,
+    "parent": "E06-10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOlQ"
+  },
+  "E06-10b": {
+    "number": 124,
+    "id": 6736635842,
+    "node_id": "I_kwDOWDnbp88AAAABkYjnwg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/124",
+    "linked": true,
+    "parent": "E06-10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOl0"
+  },
+  "E06-11": {
+    "number": 125,
+    "id": 6736637765,
+    "node_id": "I_kwDOWDnbp88AAAABkYjvRQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/125",
+    "linked": true,
+    "parent": "E06",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOfU"
+  },
+  "E06-11a": {
+    "number": 126,
+    "id": 6736639997,
+    "node_id": "I_kwDOWDnbp88AAAABkYj3_Q",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/126",
+    "linked": true,
+    "parent": "E06-11",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOhY"
+  },
+  "E06-11b": {
+    "number": 127,
+    "id": 6736641852,
+    "node_id": "I_kwDOWDnbp88AAAABkYj_PA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/127",
+    "linked": true,
+    "parent": "E06-11",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOh4"
+  },
+  "E06-12": {
+    "number": 128,
+    "id": 6736643792,
+    "node_id": "I_kwDOWDnbp88AAAABkYkG0A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/128",
+    "linked": true,
+    "parent": "E06",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOfs"
+  },
+  "E06-12a": {
+    "number": 129,
+    "id": 6736645788,
+    "node_id": "I_kwDOWDnbp88AAAABkYkOnA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/129",
+    "linked": true,
+    "parent": "E06-12",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOiM"
+  },
+  "E06-12b": {
+    "number": 130,
+    "id": 6736647716,
+    "node_id": "I_kwDOWDnbp88AAAABkYkWJA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/130",
+    "linked": true,
+    "parent": "E06-12",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOio"
+  },
+  "E06-13": {
+    "number": 131,
+    "id": 6736649684,
+    "node_id": "I_kwDOWDnbp88AAAABkYkd1A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/131",
+    "linked": true,
+    "parent": "E06",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpOgU"
+  },
+  "E07": {
+    "number": 132,
+    "id": 6736651649,
+    "node_id": "I_kwDOWDnbp88AAAABkYklgQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/132",
+    "linked": true,
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpPxw"
+  },
+  "E07-01": {
+    "number": 133,
+    "id": 6736653507,
+    "node_id": "I_kwDOWDnbp88AAAABkYksww",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/133",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpPyg"
+  },
+  "E07-02": {
+    "number": 134,
+    "id": 6736655459,
+    "node_id": "I_kwDOWDnbp88AAAABkYk0Yw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/134",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpPy0"
+  },
+  "E07-03": {
+    "number": 135,
+    "id": 6736657432,
+    "node_id": "I_kwDOWDnbp88AAAABkYk8GA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/135",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpPzo"
+  },
+  "E07-04": {
+    "number": 136,
+    "id": 6736659341,
+    "node_id": "I_kwDOWDnbp88AAAABkYlDjQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/136",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP0A"
+  },
+  "E07-05": {
+    "number": 137,
+    "id": 6736661255,
+    "node_id": "I_kwDOWDnbp88AAAABkYlLBw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/137",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP0g"
+  },
+  "E07-06": {
+    "number": 138,
+    "id": 6736663177,
+    "node_id": "I_kwDOWDnbp88AAAABkYlSiQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/138",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP1E"
+  },
+  "E07-07": {
+    "number": 139,
+    "id": 6736665214,
+    "node_id": "I_kwDOWDnbp88AAAABkYlafg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/139",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP1g"
+  },
+  "E07-07a": {
+    "number": 140,
+    "id": 6736667079,
+    "node_id": "I_kwDOWDnbp88AAAABkYlhxw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/140",
+    "linked": true,
+    "parent": "E07-07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP2A"
+  },
+  "E07-07b": {
+    "number": 141,
+    "id": 6736668985,
+    "node_id": "I_kwDOWDnbp88AAAABkYlpOQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/141",
+    "linked": true,
+    "parent": "E07-07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP2s"
+  },
+  "E07-08": {
+    "number": 142,
+    "id": 6736671009,
+    "node_id": "I_kwDOWDnbp88AAAABkYlxIQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/142",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP3U"
+  },
+  "E07-09": {
+    "number": 143,
+    "id": 6736673086,
+    "node_id": "I_kwDOWDnbp88AAAABkYl5Pg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/143",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP30"
+  },
+  "E07-10": {
+    "number": 144,
+    "id": 6736675287,
+    "node_id": "I_kwDOWDnbp88AAAABkYmB1w",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/144",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP4U"
+  },
+  "E07-11": {
+    "number": 145,
+    "id": 6736677587,
+    "node_id": "I_kwDOWDnbp88AAAABkYmK0w",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/145",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP4w"
+  },
+  "E07-12": {
+    "number": 146,
+    "id": 6736679739,
+    "node_id": "I_kwDOWDnbp88AAAABkYmTOw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/146",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP5M"
+  },
+  "E07-13": {
+    "number": 147,
+    "id": 6736681892,
+    "node_id": "I_kwDOWDnbp88AAAABkYmbpA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/147",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP5g"
+  },
+  "E07-14": {
+    "number": 148,
+    "id": 6736683942,
+    "node_id": "I_kwDOWDnbp88AAAABkYmjpg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/148",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP5s"
+  },
+  "E07-15": {
+    "number": 149,
+    "id": 6736685899,
+    "node_id": "I_kwDOWDnbp88AAAABkYmrSw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/149",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP6M"
+  },
+  "E07-16": {
+    "number": 150,
+    "id": 6736688124,
+    "node_id": "I_kwDOWDnbp88AAAABkYmz_A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/150",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP6w"
+  },
+  "E07-16a": {
+    "number": 151,
+    "id": 6736690214,
+    "node_id": "I_kwDOWDnbp88AAAABkYm8Jg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/151",
+    "linked": true,
+    "parent": "E07-16",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP8s"
+  },
+  "E07-16b": {
+    "number": 152,
+    "id": 6736692320,
+    "node_id": "I_kwDOWDnbp88AAAABkYnEYA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/152",
+    "linked": true,
+    "parent": "E07-16",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP9M"
+  },
+  "E07-16c": {
+    "number": 153,
+    "id": 6736694248,
+    "node_id": "I_kwDOWDnbp88AAAABkYnL6A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/153",
+    "linked": true,
+    "parent": "E07-16",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP9o"
+  },
+  "E07-17": {
+    "number": 154,
+    "id": 6736696387,
+    "node_id": "I_kwDOWDnbp88AAAABkYnUQw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/154",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP7I"
+  },
+  "E07-18": {
+    "number": 155,
+    "id": 6736698537,
+    "node_id": "I_kwDOWDnbp88AAAABkYncqQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/155",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP7o"
+  },
+  "E07-19": {
+    "number": 156,
+    "id": 6736700692,
+    "node_id": "I_kwDOWDnbp88AAAABkYnlFA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/156",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP9A"
+  },
+  "E07-19a": {
+    "number": 157,
+    "id": 6736702832,
+    "node_id": "I_kwDOWDnbp88AAAABkYntcA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/157",
+    "linked": true,
+    "parent": "E07-19",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP-U"
+  },
+  "E07-19b": {
+    "number": 158,
+    "id": 6736704846,
+    "node_id": "I_kwDOWDnbp88AAAABkYn1Tg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/158",
+    "linked": true,
+    "parent": "E07-19",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP-o"
+  },
+  "E07-20": {
+    "number": 159,
+    "id": 6736706824,
+    "node_id": "I_kwDOWDnbp88AAAABkYn9CA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/159",
+    "linked": true,
+    "parent": "E07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpP9g"
+  },
+  "E08": {
+    "number": 160,
+    "id": 6736708768,
+    "node_id": "I_kwDOWDnbp88AAAABkYoEoA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/160",
+    "linked": true,
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQAQ"
+  },
+  "E08-01": {
+    "number": 161,
+    "id": 6736710796,
+    "node_id": "I_kwDOWDnbp88AAAABkYoMjA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/161",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQA4"
+  },
+  "E08-02": {
+    "number": 162,
+    "id": 6736712938,
+    "node_id": "I_kwDOWDnbp88AAAABkYoU6g",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/162",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQCY"
+  },
+  "E08-03": {
+    "number": 163,
+    "id": 6736715036,
+    "node_id": "I_kwDOWDnbp88AAAABkYodHA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/163",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQC4"
+  },
+  "E08-03a": {
+    "number": 164,
+    "id": 6736717165,
+    "node_id": "I_kwDOWDnbp88AAAABkYolbQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/164",
+    "linked": true,
+    "parent": "E08-03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQEo"
+  },
+  "E08-03b": {
+    "number": 165,
+    "id": 6736719264,
+    "node_id": "I_kwDOWDnbp88AAAABkYotoA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/165",
+    "linked": true,
+    "parent": "E08-03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQFQ"
+  },
+  "E08-03c": {
+    "number": 166,
+    "id": 6736721391,
+    "node_id": "I_kwDOWDnbp88AAAABkYo17w",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/166",
+    "linked": true,
+    "parent": "E08-03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQFs"
+  },
+  "E08-04": {
+    "number": 167,
+    "id": 6736723409,
+    "node_id": "I_kwDOWDnbp88AAAABkYo90Q",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/167",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQDY"
+  },
+  "E08-05": {
+    "number": 168,
+    "id": 6736725370,
+    "node_id": "I_kwDOWDnbp88AAAABkYpFeg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/168",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQD4"
+  },
+  "E08-06": {
+    "number": 169,
+    "id": 6736727618,
+    "node_id": "I_kwDOWDnbp88AAAABkYpOQg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/169",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQEI"
+  },
+  "E08-07": {
+    "number": 170,
+    "id": 6736729941,
+    "node_id": "I_kwDOWDnbp88AAAABkYpXVQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/170",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQE8"
+  },
+  "E08-07a": {
+    "number": 171,
+    "id": 6736732188,
+    "node_id": "I_kwDOWDnbp88AAAABkYpgHA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/171",
+    "linked": true,
+    "parent": "E08-07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQHw"
+  },
+  "E08-07b": {
+    "number": 172,
+    "id": 6736734494,
+    "node_id": "I_kwDOWDnbp88AAAABkYppHg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/172",
+    "linked": true,
+    "parent": "E08-07",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQIM"
+  },
+  "E08-08": {
+    "number": 173,
+    "id": 6736736712,
+    "node_id": "I_kwDOWDnbp88AAAABkYpxyA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/173",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQFc"
+  },
+  "E08-08a": {
+    "number": 174,
+    "id": 6736738857,
+    "node_id": "I_kwDOWDnbp88AAAABkYp6KQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/174",
+    "linked": true,
+    "parent": "E08-08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQGo"
+  },
+  "E08-08b": {
+    "number": 175,
+    "id": 6736741040,
+    "node_id": "I_kwDOWDnbp88AAAABkYqCsA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/175",
+    "linked": true,
+    "parent": "E08-08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQHI"
+  },
+  "E08-09": {
+    "number": 176,
+    "id": 6736743245,
+    "node_id": "I_kwDOWDnbp88AAAABkYqLTQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/176",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQF0"
+  },
+  "E08-10": {
+    "number": 177,
+    "id": 6736745343,
+    "node_id": "I_kwDOWDnbp88AAAABkYqTfw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/177",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQGQ"
+  },
+  "E08-11": {
+    "number": 178,
+    "id": 6736747573,
+    "node_id": "I_kwDOWDnbp88AAAABkYqcNQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/178",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQG4"
+  },
+  "E08-12": {
+    "number": 179,
+    "id": 6736749713,
+    "node_id": "I_kwDOWDnbp88AAAABkYqkkQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/179",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQHc"
+  },
+  "E08-12a": {
+    "number": 180,
+    "id": 6736751664,
+    "node_id": "I_kwDOWDnbp88AAAABkYqsMA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/180",
+    "linked": true,
+    "parent": "E08-12",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQJI"
+  },
+  "E08-12b": {
+    "number": 181,
+    "id": 6736753680,
+    "node_id": "I_kwDOWDnbp88AAAABkYq0EA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/181",
+    "linked": true,
+    "parent": "E08-12",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQJk"
+  },
+  "E08-13": {
+    "number": 182,
+    "id": 6736755831,
+    "node_id": "I_kwDOWDnbp88AAAABkYq8dw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/182",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQIE"
+  },
+  "E08-14": {
+    "number": 183,
+    "id": 6736757861,
+    "node_id": "I_kwDOWDnbp88AAAABkYrEZQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/183",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQIc"
+  },
+  "E08-15": {
+    "number": 184,
+    "id": 6736759754,
+    "node_id": "I_kwDOWDnbp88AAAABkYrLyg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/184",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQJY"
+  },
+  "E08-16": {
+    "number": 185,
+    "id": 6736761638,
+    "node_id": "I_kwDOWDnbp88AAAABkYrTJg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/185",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQKA"
+  },
+  "E08-17": {
+    "number": 186,
+    "id": 6736763601,
+    "node_id": "I_kwDOWDnbp88AAAABkYra0Q",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/186",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQKQ"
+  },
+  "E08-17a": {
+    "number": 187,
+    "id": 6736765811,
+    "node_id": "I_kwDOWDnbp88AAAABkYrjcw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/187",
+    "linked": true,
+    "parent": "E08-17",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQME"
+  },
+  "E08-17b": {
+    "number": 188,
+    "id": 6736768141,
+    "node_id": "I_kwDOWDnbp88AAAABkYrsjQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/188",
+    "linked": true,
+    "parent": "E08-17",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQMU"
+  },
+  "E08-17c": {
+    "number": 189,
+    "id": 6736770318,
+    "node_id": "I_kwDOWDnbp88AAAABkYr1Dg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/189",
+    "linked": true,
+    "parent": "E08-17",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQMw"
+  },
+  "E08-18": {
+    "number": 190,
+    "id": 6736772456,
+    "node_id": "I_kwDOWDnbp88AAAABkYr9aA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/190",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQKo"
+  },
+  "E08-19": {
+    "number": 191,
+    "id": 6736774742,
+    "node_id": "I_kwDOWDnbp88AAAABkYsGVg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/191",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQLI"
+  },
+  "E08-20": {
+    "number": 192,
+    "id": 6736776959,
+    "node_id": "I_kwDOWDnbp88AAAABkYsO_w",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/192",
+    "linked": true,
+    "parent": "E08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQLc"
+  },
+  "E09": {
+    "number": 193,
+    "id": 6736779194,
+    "node_id": "I_kwDOWDnbp88AAAABkYsXug",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/193",
+    "linked": true,
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQO4"
+  },
+  "E09-01": {
+    "number": 194,
+    "id": 6736781408,
+    "node_id": "I_kwDOWDnbp88AAAABkYsgYA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/194",
+    "linked": true,
+    "parent": "E09",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQPY"
+  },
+  "E09-02": {
+    "number": 195,
+    "id": 6736783610,
+    "node_id": "I_kwDOWDnbp88AAAABkYso-g",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/195",
+    "linked": true,
+    "parent": "E09",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQP8"
+  },
+  "E09-02a": {
+    "number": 196,
+    "id": 6736785791,
+    "node_id": "I_kwDOWDnbp88AAAABkYsxfw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/196",
+    "linked": true,
+    "parent": "E09-02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQQk"
+  },
+  "E09-02b": {
+    "number": 197,
+    "id": 6736787987,
+    "node_id": "I_kwDOWDnbp88AAAABkYs6Ew",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/197",
+    "linked": true,
+    "parent": "E09-02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQRM"
+  },
+  "E09-03": {
+    "number": 198,
+    "id": 6736790108,
+    "node_id": "I_kwDOWDnbp88AAAABkYtCXA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/198",
+    "linked": true,
+    "parent": "E09",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQQ4"
+  },
+  "E09-03a": {
+    "number": 199,
+    "id": 6736792162,
+    "node_id": "I_kwDOWDnbp88AAAABkYtKYg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/199",
+    "linked": true,
+    "parent": "E09-03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQRs"
+  },
+  "E09-03b": {
+    "number": 200,
+    "id": 6736794125,
+    "node_id": "I_kwDOWDnbp88AAAABkYtSDQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/200",
+    "linked": true,
+    "parent": "E09-03",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQR8"
+  },
+  "E09-04": {
+    "number": 201,
+    "id": 6736796013,
+    "node_id": "I_kwDOWDnbp88AAAABkYtZbQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/201",
+    "linked": true,
+    "parent": "E09",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQRY"
+  },
+  "E09-05": {
+    "number": 202,
+    "id": 6736797957,
+    "node_id": "I_kwDOWDnbp88AAAABkYthBQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/202",
+    "linked": true,
+    "parent": "E09",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQR4"
+  },
+  "E09-05a": {
+    "number": 203,
+    "id": 6736799914,
+    "node_id": "I_kwDOWDnbp88AAAABkYtoqg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/203",
+    "linked": true,
+    "parent": "E09-05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQSs"
+  },
+  "E09-05b": {
+    "number": 204,
+    "id": 6736801830,
+    "node_id": "I_kwDOWDnbp88AAAABkYtwJg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/204",
+    "linked": true,
+    "parent": "E09-05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQTQ"
+  },
+  "E09-05c": {
+    "number": 205,
+    "id": 6736803761,
+    "node_id": "I_kwDOWDnbp88AAAABkYt3sQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/205",
+    "linked": true,
+    "parent": "E09-05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQUE"
+  },
+  "E09-06": {
+    "number": 206,
+    "id": 6736805741,
+    "node_id": "I_kwDOWDnbp88AAAABkYt_bQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/206",
+    "linked": true,
+    "parent": "E09",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQSM"
+  },
+  "E10": {
+    "number": 207,
+    "id": 6736807733,
+    "node_id": "I_kwDOWDnbp88AAAABkYuHNQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/207",
+    "linked": true,
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQdk"
+  },
+  "E10-01": {
+    "number": 208,
+    "id": 6736809649,
+    "node_id": "I_kwDOWDnbp88AAAABkYuOsQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/208",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQeQ"
+  },
+  "E10-02": {
+    "number": 209,
+    "id": 6736811782,
+    "node_id": "I_kwDOWDnbp88AAAABkYuXBg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/209",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQes"
+  },
+  "E10-02a": {
+    "number": 210,
+    "id": 6736813797,
+    "node_id": "I_kwDOWDnbp88AAAABkYue5Q",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/210",
+    "linked": true,
+    "parent": "E10-02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQfY"
+  },
+  "E10-02b": {
+    "number": 211,
+    "id": 6736815730,
+    "node_id": "I_kwDOWDnbp88AAAABkYumcg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/211",
+    "linked": true,
+    "parent": "E10-02",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQgY"
+  },
+  "E10-03": {
+    "number": 212,
+    "id": 6736817683,
+    "node_id": "I_kwDOWDnbp88AAAABkYuuEw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/212",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQf8"
+  },
+  "E10-04": {
+    "number": 213,
+    "id": 6736819615,
+    "node_id": "I_kwDOWDnbp88AAAABkYu1nw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/213",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQgk"
+  },
+  "E10-04a": {
+    "number": 214,
+    "id": 6736821497,
+    "node_id": "I_kwDOWDnbp88AAAABkYu8-Q",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/214",
+    "linked": true,
+    "parent": "E10-04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQhs"
+  },
+  "E10-04b": {
+    "number": 215,
+    "id": 6736823311,
+    "node_id": "I_kwDOWDnbp88AAAABkYvEDw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/215",
+    "linked": true,
+    "parent": "E10-04",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQio"
+  },
+  "E10-05": {
+    "number": 216,
+    "id": 6736825211,
+    "node_id": "I_kwDOWDnbp88AAAABkYvLew",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/216",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQhQ"
+  },
+  "E10-05a": {
+    "number": 217,
+    "id": 6736827246,
+    "node_id": "I_kwDOWDnbp88AAAABkYvTbg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/217",
+    "linked": true,
+    "parent": "E10-05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQjc"
+  },
+  "E10-05b": {
+    "number": 218,
+    "id": 6736829148,
+    "node_id": "I_kwDOWDnbp88AAAABkYva3A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/218",
+    "linked": true,
+    "parent": "E10-05",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQkY"
+  },
+  "E10-06": {
+    "number": 219,
+    "id": 6736831121,
+    "node_id": "I_kwDOWDnbp88AAAABkYvikQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/219",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQiI"
+  },
+  "E10-07": {
+    "number": 220,
+    "id": 6736833123,
+    "node_id": "I_kwDOWDnbp88AAAABkYvqYw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/220",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQiw"
+  },
+  "E10-08": {
+    "number": 221,
+    "id": 6736835048,
+    "node_id": "I_kwDOWDnbp88AAAABkYvx6A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/221",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQj8"
+  },
+  "E10-08a": {
+    "number": 222,
+    "id": 6736836927,
+    "node_id": "I_kwDOWDnbp88AAAABkYv5Pw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/222",
+    "linked": true,
+    "parent": "E10-08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQlU"
+  },
+  "E10-08b": {
+    "number": 223,
+    "id": 6736838880,
+    "node_id": "I_kwDOWDnbp88AAAABkYwA4A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/223",
+    "linked": true,
+    "parent": "E10-08",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQl8"
+  },
+  "E10-09": {
+    "number": 224,
+    "id": 6736840822,
+    "node_id": "I_kwDOWDnbp88AAAABkYwIdg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/224",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQkg"
+  },
+  "E10-09a": {
+    "number": 225,
+    "id": 6736842743,
+    "node_id": "I_kwDOWDnbp88AAAABkYwP9w",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/225",
+    "linked": true,
+    "parent": "E10-09",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQmk"
+  },
+  "E10-09b": {
+    "number": 226,
+    "id": 6736844566,
+    "node_id": "I_kwDOWDnbp88AAAABkYwXFg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/226",
+    "linked": true,
+    "parent": "E10-09",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQnE"
+  },
+  "E10-10": {
+    "number": 227,
+    "id": 6736846500,
+    "node_id": "I_kwDOWDnbp88AAAABkYwepA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/227",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQk4"
+  },
+  "E10-11": {
+    "number": 228,
+    "id": 6736848338,
+    "node_id": "I_kwDOWDnbp88AAAABkYwl0g",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/228",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQlo"
+  },
+  "E10-11a": {
+    "number": 229,
+    "id": 6736850201,
+    "node_id": "I_kwDOWDnbp88AAAABkYwtGQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/229",
+    "linked": true,
+    "parent": "E10-11",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQoI"
+  },
+  "E10-11b": {
+    "number": 230,
+    "id": 6736852020,
+    "node_id": "I_kwDOWDnbp88AAAABkYw0NA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/230",
+    "linked": true,
+    "parent": "E10-11",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQoo"
+  },
+  "E10-12": {
+    "number": 231,
+    "id": 6736853840,
+    "node_id": "I_kwDOWDnbp88AAAABkYw7UA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/231",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQmM"
+  },
+  "E10-12a": {
+    "number": 232,
+    "id": 6736855692,
+    "node_id": "I_kwDOWDnbp88AAAABkYxCjA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/232",
+    "linked": true,
+    "parent": "E10-12",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQtA"
+  },
+  "E10-12b": {
+    "number": 233,
+    "id": 6736857586,
+    "node_id": "I_kwDOWDnbp88AAAABkYxJ8g",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/233",
+    "linked": true,
+    "parent": "E10-12",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQtQ"
+  },
+  "E10-13": {
+    "number": 234,
+    "id": 6736859388,
+    "node_id": "I_kwDOWDnbp88AAAABkYxQ_A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/234",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQm0"
+  },
+  "E10-14": {
+    "number": 235,
+    "id": 6736861240,
+    "node_id": "I_kwDOWDnbp88AAAABkYxYOA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/235",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQnM"
+  },
+  "E10-14a": {
+    "number": 236,
+    "id": 6736863042,
+    "node_id": "I_kwDOWDnbp88AAAABkYxfQg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/236",
+    "linked": true,
+    "parent": "E10-14",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQpw"
+  },
+  "E10-14b": {
+    "number": 237,
+    "id": 6736864983,
+    "node_id": "I_kwDOWDnbp88AAAABkYxm1w",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/237",
+    "linked": true,
+    "parent": "E10-14",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQqc"
+  },
+  "E10-15": {
+    "number": 238,
+    "id": 6736866878,
+    "node_id": "I_kwDOWDnbp88AAAABkYxuPg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/238",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQns"
+  },
+  "E10-16": {
+    "number": 239,
+    "id": 6736868721,
+    "node_id": "I_kwDOWDnbp88AAAABkYx1cQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/239",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQoQ"
+  },
+  "E10-17": {
+    "number": 240,
+    "id": 6736870548,
+    "node_id": "I_kwDOWDnbp88AAAABkYx8lA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/240",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQo8"
+  },
+  "E10-18": {
+    "number": 241,
+    "id": 6736872572,
+    "node_id": "I_kwDOWDnbp88AAAABkYyEfA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/241",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQpI"
+  },
+  "E10-19": {
+    "number": 242,
+    "id": 6736874526,
+    "node_id": "I_kwDOWDnbp88AAAABkYyMHg",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/242",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQpc"
+  },
+  "E10-19a": {
+    "number": 243,
+    "id": 6736876449,
+    "node_id": "I_kwDOWDnbp88AAAABkYyToQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/243",
+    "linked": true,
+    "parent": "E10-19",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQr8"
+  },
+  "E10-19b": {
+    "number": 244,
+    "id": 6736878385,
+    "node_id": "I_kwDOWDnbp88AAAABkYybMQ",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/244",
+    "linked": true,
+    "parent": "E10-19",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQsY"
+  },
+  "E10-20": {
+    "number": 245,
+    "id": 6736880303,
+    "node_id": "I_kwDOWDnbp88AAAABkYyirw",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/245",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQqI"
+  },
+  "E10-21": {
+    "number": 246,
+    "id": 6736882268,
+    "node_id": "I_kwDOWDnbp88AAAABkYyqXA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/246",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQq8"
+  },
+  "E10-22": {
+    "number": 247,
+    "id": 6736884124,
+    "node_id": "I_kwDOWDnbp88AAAABkYyxnA",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/247",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQrY"
+  },
+  "E10-23": {
+    "number": 248,
+    "id": 6736886000,
+    "node_id": "I_kwDOWDnbp88AAAABkYy48A",
+    "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/248",
+    "linked": true,
+    "parent": "E10",
+    "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQsI"
+  }
+}

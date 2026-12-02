@@ -1,0 +1,380 @@
+{
+  "epic": {
+    "id": "E01",
+    "title": "Nền tảng và triển khai",
+    "goal": "Dựng nền chạy thật trên AWS vùng Tokyo cho Product B: hạ tầng, kho bí mật, pipeline triển khai, lớp truy cập PostgreSQL thay phần phụ thuộc Supabase của prototype và khung API dùng chung, để các epic nghiệp vụ xây tiếp mà không phải đụng tới hạ tầng.",
+    "specs": [
+      "architecture/architecture.md §2, §3, §6, §7, §8",
+      "adr/ADR-001-stack-nextjs-postgresql.md",
+      "adr/ADR-007-hosting-prototype-vs-aws-tokyo.md",
+      "PREMISE.md D-01, D-02, Q06"
+    ],
+    "constraint": null
+  },
+  "issues": [
+    {
+      "id": "E01-01",
+      "title": "Dựng mạng và PostgreSQL managed trên AWS Tokyo bằng IaC",
+      "role": "DevOps",
+      "specs": [
+        "adr/ADR-007-hosting-prototype-vs-aws-tokyo.md (Quyết định, Hệ quả)",
+        "architecture/architecture.md §6",
+        "PREMISE.md D-01, Q06"
+      ],
+      "summary": "Mô tả bằng mã hạ tầng (IaC) ba môi trường dev, stg, prod ở vùng ap-northeast-1, gồm mạng riêng và PostgreSQL được quản lý, thay cho Supabase của prototype. Toàn bộ dữ liệu phải nằm trong Nhật.",
+      "acceptance": [
+        "Một lệnh IaC dựng được cả ba môi trường từ cùng mã, khác nhau chỉ ở tham số; chạy lại lần hai không tạo thay đổi nào.",
+        "Mọi tài nguyên chứa dữ liệu nằm ở ap-northeast-1; bước kiểm trong pipeline IaC từ chối tài nguyên dữ liệu đặt ở vùng khác.",
+        "PostgreSQL major 17 (như prototype), chỉ truy cập được từ mạng riêng, không có địa chỉ công khai.",
+        "Khôi phục được một bản sao lưu vào CSDL mới, có biên bản chạy thử ghi thời gian khôi phục thực tế."
+      ],
+      "constraint": null,
+      "depends_on": [],
+      "subs": [
+        {
+          "id": "E01-01a",
+          "title": "IaC mạng riêng và ba môi trường dev/stg/prod",
+          "role": "DevOps",
+          "acceptance": [
+            "Ba môi trường dùng chung một bộ mã IaC; khác biệt nằm hoàn toàn ở file tham số theo môi trường.",
+            "Nhóm bảo mật chỉ mở cổng cần dùng; không có tài nguyên dữ liệu nào gắn địa chỉ công khai."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một đơn vị IaC trọn vẹn (mạng, nhóm bảo mật, tham số) được lặp lại cho ba môi trường.",
+          "why_complexity": "Nhiều tham số phải khớp giữa ba môi trường và ràng buộc vùng Tokyo; ADR-007 chưa chốt cấu hình AWS cụ thể nên phải chọn và ghi lại."
+        },
+        {
+          "id": "E01-01b",
+          "title": "PostgreSQL managed: mã hóa, sao lưu, truy cập riêng",
+          "role": "DevOps",
+          "acceptance": [
+            "CSDL bật mã hóa khi lưu và sao lưu tự động; thông số sao lưu ghi trong tài liệu vận hành.",
+            "Biên bản khôi phục thử: dựng CSDL mới từ bản sao lưu và đếm lại số dòng một bảng mẫu."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một dịch vụ CSDL kèm cấu hình mã hóa và sao lưu.",
+          "why_complexity": "Phải đáp ứng NFR-SEC-03 (mã hóa) và sao lưu/DR mà spec để ngoài phạm vi (architecture §6), nên cấu hình theo mặc định của dịch vụ managed rồi kiểm phục hồi thật."
+        }
+      ]
+    },
+    {
+      "id": "E01-02",
+      "title": "Dịch vụ ứng dụng, object storage mã hóa và kho bí mật",
+      "role": "DevOps",
+      "specs": [
+        "architecture/architecture.md §2 (Lưu file, Auth), §6 (Bí mật / cấu hình, Lưu file), §7 NFR-SEC-03",
+        "adr/ADR-007-hosting-prototype-vs-aws-tokyo.md",
+        "database/data-model-target.md §1 P7"
+      ],
+      "summary": "Dựng chỗ chạy ứng dụng Next.js dạng container, kho object storage mã hóa cho file gốc (logger CSV, ảnh kiểm nhập, gói archive) và kho bí mật mã hóa bằng KMS. Ứng dụng đọc cấu hình từ đây thay cho biến môi trường công khai của prototype.",
+      "acceptance": [
+        "Ứng dụng chạy ở dev, stg, prod từ cùng một image, chỉ khác cấu hình; health check trả 200 khi kết nối DB được và lỗi khi không kết nối được.",
+        "Bucket riêng tư, mã hóa khi lưu bằng khóa KMS theo môi trường, bật versioning và khóa chống ghi đè cho file gốc; ứng dụng chỉ có quyền tối thiểu cần dùng trên bucket.",
+        "Không có bí mật trong mã nguồn, image hay log: mật khẩu DB và khóa lấy từ kho bí mật lúc khởi động; quét bí mật trên repo không phát hiện gì.",
+        "Khởi động ứng dụng ở mức log debug không in chuỗi kết nối hay khóa."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E01-01"
+      ],
+      "subs": [
+        {
+          "id": "E01-02a",
+          "title": "Dịch vụ chạy container cho ứng dụng Next.js",
+          "role": "DevOps",
+          "acceptance": [
+            "Image build một lần, triển khai được lên cả ba môi trường chỉ bằng đổi cấu hình.",
+            "Health check phản ánh đúng trạng thái kết nối CSDL."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Một dịch vụ chạy container kèm health check, kiến trúc ghi một ứng dụng duy nhất (ADR-001).",
+          "why_complexity": "Khuôn mẫu triển khai container đã rõ, chỉ có vài nhánh cấu hình theo môi trường."
+        },
+        {
+          "id": "E01-02b",
+          "title": "Object storage mã hóa với khóa chống ghi đè",
+          "role": "DevOps",
+          "acceptance": [
+            "Bucket riêng tư, mã hóa bằng KMS, bật versioning và khóa đối tượng; ghi đè file đã khóa bị từ chối (có test).",
+            "Quyền của ứng dụng giới hạn ở các tiền tố thư mục cần dùng (logger, ảnh kiểm nhập, archive)."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một bucket kèm chính sách quyền và mã hóa.",
+          "why_complexity": "Khóa chống sửa cho file gốc/archive là suy luận của kiến trúc (architecture §6), phải thử hành vi ghi đè thật và tách quyền theo tiền tố."
+        },
+        {
+          "id": "E01-02c",
+          "title": "Kho bí mật, mã hóa KMS và cấu hình theo môi trường",
+          "role": "DevOps",
+          "acceptance": [
+            "Ứng dụng đọc mật khẩu DB và khóa từ kho bí mật lúc khởi động; không còn biến công khai kiểu NEXT_PUBLIC_SUPABASE_* trong bản thật.",
+            "Bước quét bí mật chạy trong pipeline và chặn merge khi phát hiện."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một kho bí mật cùng cơ chế nạp vào ứng dụng.",
+          "why_complexity": "Phải đồng bộ ba lớp (kho bí mật, KMS, ứng dụng) để thỏa NFR-SEC-03; KMS là [Suy luận] trong architecture §6."
+        }
+      ]
+    },
+    {
+      "id": "E01-03",
+      "title": "Pipeline build, migration và triển khai",
+      "role": "DevOps",
+      "specs": [
+        "architecture/architecture.md §6, §8",
+        "adr/ADR-002-pure-function-rules.md",
+        "adr/ADR-007-hosting-prototype-vs-aws-tokyo.md"
+      ],
+      "summary": "Dựng pipeline CI/CD: mỗi pull request chạy lint, typecheck, build và bộ test quy tắc hiện có; merge thì chạy migration rồi triển khai lên dev và stg, lên prod cần một người duyệt. Ngưỡng chất lượng và test E2E thuộc E10, không làm ở đây.",
+      "acceptance": [
+        "Mỗi pull request chạy lint, typecheck, build và 17 test Vitest của `src/lib/rules/rules.test.ts`; lỗi ở bước nào thì chặn merge.",
+        "Merge vào nhánh chính tự động triển khai lên dev rồi stg; lên prod chỉ chạy khi có một người duyệt thủ công trong pipeline.",
+        "Migration chạy trước khi bản mới nhận lưu lượng; migration lỗi thì dừng triển khai và bản cũ giữ nguyên.",
+        "Quay về image trước được bằng một thao tác, đã thử ở stg."
+      ],
+      "scope": 3,
+      "complexity": 2,
+      "why_scope": "Hai thành phần liên quan: pipeline CI và pipeline triển khai kèm migration qua ba môi trường.",
+      "why_complexity": "Khuôn mẫu CI/CD đã rõ, vài nhánh cần xử lý: migration lỗi, duyệt tay trước prod, quay lui.",
+      "constraint": null,
+      "depends_on": [
+        "E01-01",
+        "E01-02"
+      ]
+    },
+    {
+      "id": "E01-04",
+      "title": "Lớp truy cập dữ liệu PostgreSQL và công cụ migration thay supabase-js",
+      "role": "BE",
+      "specs": [
+        "adr/ADR-007-hosting-prototype-vs-aws-tokyo.md (Phần phải viết lại khi chuyển)",
+        "architecture/architecture.md §2 (CSDL), §6, §8",
+        "database/data-model-as-built.md §4, §5, §6",
+        "database/prototype-vs-design-gaps.md GAP-10"
+      ],
+      "summary": "Viết module truy cập PostgreSQL dùng chung (pool, giao dịch, truy vấn tham số hóa) và công cụ chạy migration, để thay `src/lib/supabase/*` và các lệnh `db.from(...)`/`db.rpc(...)`. Đưa schema 14 bảng của prototype về dạng chạy được trên PostgreSQL thuần. Thư viện cụ thể chọn khi làm và ghi lại thành một ADR.",
+      "acceptance": [
+        "Có đúng một cửa để mở giao dịch; ghi nhiều bước (ví dụ nhập hàng gồm lô, kiểm nhập, audit) chạy trong một giao dịch và rollback hết khi một bước lỗi (GAP-10).",
+        "Chạy toàn bộ migration trên CSDL rỗng dựng đủ 14 bảng prototype với cùng cột và ràng buộc như `data-model-as-built.md`; không còn vai trò `authenticated`/`anon` hay policy `using (true)` của Supabase.",
+        "Migration chạy tuần tự, bản đã chạy không chạy lại.",
+        "Mã `src/lib/rules/*` không import module này (giữ ranh giới ở architecture §8)."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E01-01"
+      ],
+      "subs": [
+        {
+          "id": "E01-04a",
+          "title": "Pool kết nối, helper giao dịch và truy vấn tham số hóa",
+          "role": "BE",
+          "acceptance": [
+            "Test tích hợp trên PostgreSQL thật (không mock): ném lỗi giữa giao dịch thì không dòng nào được ghi.",
+            "Mọi truy vấn dùng tham số, không ghép chuỗi filter (GAP-28 cho thấy ghép chuỗi gây lỗi khớp mọi dòng).",
+            "Thư viện đã chọn và lý do được ghi trong một ADR ngắn."
+          ],
+          "scope": 3,
+          "complexity": 2,
+          "why_scope": "Một module dùng chung cho mọi handler, gồm pool, giao dịch và truy vấn, thay cho `src/lib/supabase/*`.",
+          "why_complexity": "Thư viện chuẩn lo pooling và giao dịch; phần cần làm là bọc đúng rollback và hết thời gian chờ, không có ca biên đặc thù (ADR-007 chưa chọn công nghệ chỉ là việc chọn thư viện)."
+        },
+        {
+          "id": "E01-04b",
+          "title": "Công cụ chạy migration và đưa schema prototype về PostgreSQL thuần",
+          "role": "BE",
+          "acceptance": [
+            "Migration `init_cold_chain_schema` được chuyển thành bản chạy được trên PostgreSQL thuần: giữ bảng, check và khóa ngoài, bỏ phần grant/RLS của Supabase.",
+            "So sánh `information_schema` sau migration với `data-model-as-built.md` §3 cho kết quả khớp 14 bảng.",
+            "Bảng ghi lịch sử migration ngăn chạy lặp; CI chạy toàn bộ migration trên CSDL rỗng."
+          ],
+          "scope": 3,
+          "complexity": 2,
+          "why_scope": "Hai thành phần liên quan: công cụ migration và việc chuyển 14 bảng prototype sang môi trường mới.",
+          "why_complexity": "Việc chuyển là cơ học, có nguồn rõ (`data-model-as-built.md`); nhánh chính là tách phần đặc thù Supabase."
+        }
+      ]
+    },
+    {
+      "id": "E01-05",
+      "title": "Chuyển các route handler hiện có sang lớp truy cập mới",
+      "role": "BE",
+      "specs": [
+        "adr/ADR-007-hosting-prototype-vs-aws-tokyo.md (Phần phải viết lại khi chuyển)",
+        "architecture/architecture.md §2 (API, Dịch vụ nạp dữ liệu), §4, §6, §8",
+        "rules/business-rules.md §8 (test case mẫu)"
+      ],
+      "summary": "Thay mọi lệnh `db.from(...)`/`db.rpc(...)` trong `src/app/api/**` và `src/lib/*-service.ts` bằng lớp truy cập ở E01-04, giữ nguyên hành vi, mã lỗi và trạng thái HTTP. Các chỗ prototype làm sai so với thiết kế (các GAP) được sửa ở epic nghiệp vụ, không sửa ở đây.",
+      "acceptance": [
+        "Không còn import `@supabase/*` trong `src/`; build thành công.",
+        "Mã lỗi và trạng thái HTTP của mọi handler giữ nguyên so với prototype (ví dụ `ORDER_NOT_OPEN` 409, `LOT_ALREADY_EXISTS` 409, `DRIVER_HOURS_VIOLATION` 422), kiểm bằng test API chạy trên PostgreSQL thật.",
+        "17 test của `src/lib/rules/rules.test.ts` chạy không sửa dòng nào.",
+        "Danh tính người gọi vẫn lấy qua `withUser()`; chữ ký hàm này không đổi."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E01-04",
+        "E01-06",
+        "E01-07",
+        "E03-02"
+      ],
+      "subs": [
+        {
+          "id": "E01-05a",
+          "title": "Chuyển nhóm handler nhập hàng, lô và cảnh báo",
+          "role": "BE",
+          "acceptance": [
+            "Các handler `inbound`, `lots/[id]`, `alarms`, `alarms/import`, `alarms/[id]/ack` chỉ dùng lớp truy cập mới.",
+            "Test API cho từng handler: ca thành công và ít nhất một ca lỗi có mã (ví dụ `MISSING_FIELDS`, `INVALID_TRANSITION`, `ALREADY_ACKNOWLEDGED`)."
+          ],
+          "scope": 3,
+          "complexity": 2,
+          "why_scope": "Năm handler cùng dùng một kiểu truy cập dữ liệu, thuộc luồng nhập hàng và HACCP.",
+          "why_complexity": "Chuyển cơ học theo khuôn mẫu; chỉ có vài nhánh mã lỗi phải giữ nguyên."
+        },
+        {
+          "id": "E01-05b",
+          "title": "Chuyển nhóm handler đơn, giao hàng, tuyến, master, lịch sử, truy xuất",
+          "role": "BE",
+          "acceptance": [
+            "Các handler `orders/[id]/allocate`, `orders/[id]/ship`, `routes`, `routes/[id]/publish`, `masters`, `history`, `trace` chỉ dùng lớp truy cập mới; `allocate` gọi hàm CSDL theo chữ ký mới ở E01-07.",
+            "Test API giữ nguyên kết quả cho các ca TC-AL-10 tới TC-AL-13 và TC-DH-01, TC-DH-02 trong `business-rules.md` §8."
+          ],
+          "scope": 3,
+          "complexity": 2,
+          "why_scope": "Bảy handler gồm cả đường phân bổ và công bố tuyến, dùng chung các service nạp dữ liệu.",
+          "why_complexity": "Chuyển cơ học, nhưng phải giữ đúng hành vi của đường phân bổ và công bố tuyến."
+        }
+      ]
+    },
+    {
+      "id": "E01-06",
+      "title": "Khung API dùng chung: correlation ID, bảng mã lỗi và ngày giờ JST",
+      "role": "BE",
+      "specs": [
+        "architecture/architecture.md §2 (API), §7 NFR-OPS-01, NFR-LOC-01, §8",
+        "database/data-model-target.md §6 (Giờ)"
+      ],
+      "summary": "Thêm lớp dùng chung cho mọi route handler: nhận hoặc sinh correlation ID và truyền xuống CSDL, một bảng ánh xạ mã lỗi nghiệp vụ sang HTTP, và bắt buộc lấy ngày nghiệp vụ theo JST. Hàm `todayJst()` đã có trong `src/lib/api-helpers.ts` nhưng chưa được gọi ở đâu.",
+      "acceptance": [
+        "Mỗi request có correlation ID (nhận từ header yêu cầu nếu có, nếu không thì sinh mới), trả lại trong response header và đọc được ở mọi tầng của cùng request, tới tận biến phạm vi giao dịch ở CSDL.",
+        "Bảng mã lỗi → HTTP nằm đúng một chỗ; handler chỉ ném lỗi nghiệp vụ có mã; test kiểm từng mã.",
+        "Ngày nghiệp vụ tính theo JST: test với thời điểm 2026-10-18T15:30:00Z cho ngày 2026-10-19; mọi chỗ trong `src/app/api/**` cần 'hôm nay' đều dùng hàm này."
+      ],
+      "scope": 3,
+      "complexity": 2,
+      "why_scope": "Hai thành phần liên quan: middleware ngữ cảnh request (correlation ID) và các helper dùng chung (mã lỗi, ngày JST).",
+      "why_complexity": "Khuôn mẫu rõ; vài nhánh: header có sẵn hay không, ranh giới ngày JST, mã lỗi chưa ánh xạ.",
+      "constraint": null,
+      "depends_on": [
+        "E01-04"
+      ]
+    },
+    {
+      "id": "E01-07",
+      "title": "Viết lại allocate_order không dùng auth.uid() của Supabase",
+      "role": "DB",
+      "specs": [
+        "architecture/architecture.md §6 (Hàm CSDL)",
+        "adr/ADR-004-atomic-allocation-server-recompute.md",
+        "adr/ADR-007-hosting-prototype-vs-aws-tokyo.md",
+        "database/data-model-as-built.md §5"
+      ],
+      "summary": "Đổi hàm CSDL `allocate_order(p_order_id, p_picks, p_decision)` sang nhận actor làm tham số, vì bản thật không còn Supabase Auth. Giữ nguyên hành vi trừ tồn có điều kiện và mã lỗi. Việc kiểm lại quy tắc trong CSDL (GAP-02) thuộc E06.",
+      "acceptance": [
+        "Hàm không còn gọi `auth.uid()`; `allocations.created_by` và `audit_events.actor` lấy từ actor truyền vào, actor phải tồn tại trong `app_users`.",
+        "Mã lỗi `ORDER_NOT_OPEN` và `LOT_NOT_AVAILABLE:<lotCode>` giữ nguyên; lỗi bất kỳ rollback toàn bộ, không phân bổ một phần.",
+        "Hai giao dịch đồng thời phân bổ cùng một lô không làm tồn âm: một thành công, một nhận `LOT_NOT_AVAILABLE`."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E01-04",
+        "E03-01"
+      ],
+      "subs": [
+        {
+          "id": "E01-07a",
+          "title": "Hàm allocate_order nhận actor làm tham số",
+          "role": "DB",
+          "acceptance": [
+            "Chữ ký mới thêm tham số actor; không còn tham chiếu `auth.uid()` hay vai trò Supabase.",
+            "Chỉ vai trò ứng dụng được quyền thực thi; vai trò công khai thì không."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một hàm CSDL và nơi gọi nó trong route phân bổ.",
+          "why_complexity": "Hàm là điểm ghi tồn kho duy nhất có giao dịch (D-04); sửa chữ ký phải giữ nguyên các nhánh lỗi đã có."
+        },
+        {
+          "id": "E01-07b",
+          "title": "Test tích hợp phân bổ đồng thời trên PostgreSQL thật",
+          "role": "DB",
+          "acceptance": [
+            "Hai phiên chạy song song cùng phân bổ một lô còn đủ cho một đơn: đúng một phiên thành công.",
+            "Sau cả hai phiên, `qty_available` không âm và tổng `allocations.qty` khớp lượng đã trừ."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một bộ test tích hợp cho một hàm CSDL.",
+          "why_complexity": "Phải điều khiển được thứ tự hai giao dịch để tái hiện tranh chấp (F04-08), có nhiều ca biên về khóa dòng."
+        }
+      ]
+    }
+  ],
+  "not_covered": [
+    {
+      "spec": "architecture/architecture.md §2 (Job nền), §3 (Cache / hàng đợi)",
+      "reason": "Spec ghi bản đầu không dùng cache hay hàng đợi để tránh thành phần chưa cần. Chưa có tính năng thuộc 8 màn lõi cần bộ lập lịch; dựng khi có việc dùng (IF-ERP-01, F08-05, F10-04)."
+    },
+    {
+      "spec": "architecture/architecture.md §5 (IF-ERP-01, IF-MAP-01, IF-MAIL-01, IF-ARCH-01)",
+      "reason": "Bốn điểm tích hợp này chưa có thiết kế chi tiết, các thông số còn chờ Q03, Q04, Q08. Chỉ IF-LOG-01 và IF-IDP-01 nằm trong các epic nghiệp vụ và E03."
+    },
+    {
+      "spec": "architecture/architecture.md §7 NFR-OPS-01 (metrics, log có cấu trúc, trace, alert, runbook)",
+      "reason": "Thuộc E10. E01 chỉ dựng correlation ID để E10 có chỗ bám."
+    },
+    {
+      "spec": "architecture/architecture.md §2 (Client: thiết bị dùng chung, thiết bị tài xế, POD offline)",
+      "reason": "Giao diện cho thiết bị dùng chung và tài xế (F11-03, F06-02) chưa có thiết kế chi tiết; ngoài 8 màn lõi."
+    },
+    {
+      "spec": "architecture/architecture.md §6 (Sao lưu / DR theo NFR-AVL/BCP)",
+      "reason": "Spec để ngoài phạm vi và không nêu số RPO/RTO; E01-01b chỉ cấu hình mặc định của dịch vụ managed và kiểm phục hồi."
+    },
+    {
+      "spec": "architecture/architecture.md §7 NFR-ACC-01 (truy cập)",
+      "reason": "Spec ghi chưa kiểm và không có bằng chứng trong code; không có tiêu chí để dựng."
+    }
+  ],
+  "spec_gaps": [
+    {
+      "spec": "adr/ADR-007-hosting-prototype-vs-aws-tokyo.md (bảng Truy cập dữ liệu)",
+      "gap": "Lớp truy cập dữ liệu mới ghi là 'ví dụ ORM/query builder, chưa chọn'.",
+      "handling": "giả định",
+      "note": "Không ràng buộc ORM: E01-04a chọn một thư viện truy vấn PostgreSQL phù hợp với TypeScript và SQL thuần, ghi lý do trong một ADR ngắn. Hàm thuần trong `src/lib/rules/*` không phụ thuộc lớp này."
+    },
+    {
+      "spec": "adr/ADR-007-hosting-prototype-vs-aws-tokyo.md (bảng Ứng dụng), architecture/architecture.md §6",
+      "gap": "Nơi chạy ứng dụng trên AWS ghi là 'container hoặc dịch vụ ứng dụng, chưa chốt'.",
+      "handling": "giả định",
+      "note": "Dùng dịch vụ chạy container managed ở ap-northeast-1 (ví dụ dịch vụ container serverless của AWS); E01-02a ghi lựa chọn cuối cùng. Nếu Khách hàng trả lời Q06 khác tiền đề, ADR-007 phải xét lại."
+    },
+    {
+      "spec": "architecture/architecture.md §6 (Sao lưu / DR)",
+      "gap": "Spec không nêu RPO/RTO hay thời gian giữ bản sao lưu.",
+      "handling": "để mở",
+      "note": "E01-01b dùng mặc định dịch vụ managed và chạy thử khôi phục; thông số chính thức cập nhật khi có NFR-AVL/BCP của RFP."
+    },
+    {
+      "spec": "architecture/architecture.md §6 (Lưu file: khóa chống sửa cho file gốc/archive [Suy luận])",
+      "gap": "Không nêu thời hạn giữ và chế độ khóa của object storage.",
+      "handling": "để mở",
+      "note": "E01-02b bật versioning và khóa đối tượng mà chưa đặt thời hạn cố định; hạn giữ chốt cùng F10-04 và Khách hàng."
+    }
+  ]
+}

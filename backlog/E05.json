@@ -1,0 +1,368 @@
+{
+  "epic": {
+    "id": "E05",
+    "title": "Tồn kho và trạng thái lô",
+    "goal": "QC chuyển trạng thái lô theo các bước hợp lệ (可用, 隔離中, 廃棄) với lý do bắt buộc. 廃棄 và gỡ cách ly lô thuộc ca sai lệch mức cao đi qua luồng duyệt (người đề xuất khác người duyệt); lịch sử trạng thái chỉ thêm, không sửa.",
+    "specs": [
+      "screens/SCR-03-06-inventory-status-change.md",
+      "rules/business-rules.md §5.2 (BR-QC-01…03), §7 (BR-HA-01, BR-MC-02)",
+      "database/prototype-vs-design-gaps.md GAP-10, GAP-17, GAP-32",
+      "database/data-model-target.md §4.4 (approval_requests, lot_status_events), §6",
+      "permissions/permissions-matrix.md §3 (cột SCR-03-06), §4",
+      "adr/ADR-005-append-only-history-reversal-entries.md, adr/ADR-006-rbac-maker-checker.md"
+    ],
+    "constraint": null
+  },
+  "issues": [
+    {
+      "id": "E05-01",
+      "title": "Hàm quy tắc chuyển trạng thái lô và điều kiện duyệt",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-03-06-inventory-status-change.md §4.1, §4.2, §6",
+        "rules/business-rules.md §5.2, §7 BR-HA-01, BR-MC-02"
+      ],
+      "summary": "Viết hàm thuần cho bảng chuyển trạng thái hợp lệ, kiểm lý do, và quyết định một chuyển trạng thái có cần duyệt hay không (và ai duyệt). Các API và màn hình chỉ gọi lại hàm này.",
+      "acceptance": [
+        "Chỉ cho các chuyển 可用→隔離中, 隔離中→可用, 隔離中→廃棄; 廃棄 là trạng thái cuối; mọi chuyển khác trả INVALID_TRANSITION (gồm 可用→廃棄).",
+        "Lý do sau trim phải có từ 1 đến 500 ký tự, nếu không trả RATIONALE_REQUIRED.",
+        "Quyết định duyệt: 廃棄 luôn cần R-APR; 隔離解除 cần R-MGR khi lô thuộc ca sai lệch mức cao, còn lại không cần; 隔離 không cần; người duyệt không được trùng người đề xuất.",
+        "Test đơn vị phủ mọi dòng bảng §4.1 và §4.2; hàm không đọc DB."
+      ],
+      "constraint": null,
+      "depends_on": [],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một module hàm thuần kèm test, không chạm DB hay API (ADR-002).",
+      "why_complexity": "Hai bảng quy tắc độc lập có nguồn rõ (§4.1 chuyển hợp lệ, §4.2 điều kiện duyệt), nhiều nhánh nhưng không có đồng thời."
+    },
+    {
+      "id": "E05-02",
+      "title": "Chuyển trạng thái lô không cần duyệt (隔離, 隔離解除 thường)",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-03-06-inventory-status-change.md §4, §5, §6, Implementation Mapping",
+        "rules/business-rules.md §5.2 BR-QC-01…03",
+        "database/prototype-vs-design-gaps.md GAP-10, GAP-17, GAP-32",
+        "database/data-model-target.md §4.4 (lot_status_events), §6"
+      ],
+      "summary": "Dựng đường ghi cho chuyển trạng thái trực tiếp của R-QC: hàm giao dịch DB đổi trạng thái kèm lịch sử bất biến và audit, và API gọi nó. Chuyển cần duyệt đi theo E05-03.",
+      "acceptance": [
+        "Không còn trạng thái đổi mà thiếu dòng lịch sử hoặc audit; hai người quyết định cùng lô chỉ một người thành công.",
+        "Chỉ R-QC thực hiện; hệ thống không bao giờ tự gỡ cách ly.",
+        "Chuyển cần duyệt không đổi trạng thái qua đường này."
+      ],
+      "constraint": "消費期限/賞味期限 và 日付逆転",
+      "depends_on": [
+        "E05-01",
+        "E02-01",
+        "E03-01",
+        "E02-07a"
+      ],
+      "subs": [
+        {
+          "id": "E05-02a",
+          "title": "Hàm giao dịch DB đổi trạng thái lô và ghi lịch sử bất biến",
+          "role": "DB",
+          "acceptance": [
+            "Cập nhật có điều kiện theo trạng thái hiện tại; người thứ hai nhận CONFLICT và không ghi gì.",
+            "Cùng một giao dịch ghi lots, lot_status_events (from_status, to_status, rationale, qty_delta, actor, approved_by, approval_request_id, at) và audit_events; lỗi bước nào hoàn tác tất cả.",
+            "lot_status_events không có quyền update/delete; DB từ chối chuyển trạng thái không nằm trong bảng chuyển hợp lệ.",
+            "Gỡ cách ly dời vị trí theo ánh xạ cấu hình (vị trí cách ly sang vị trí thường cùng vùng; lô 常温 giữ vị trí vì cách ly tại chỗ).",
+            "Test tích hợp: hai quyết định đồng thời cùng lô chỉ một thành công; lỗi ở bước audit hoàn tác cả đổi trạng thái."
+          ],
+          "scope": 2,
+          "complexity": 4,
+          "why_scope": "Một hàm giao dịch DB kèm ràng buộc, là một đơn vị trọn vẹn (SCR-03-06 §4.1, data-model-target §4.4).",
+          "why_complexity": "Giao dịch và đồng thời, bất biến lịch sử ở mức DB và nhiều ca biên về vị trí (GAP-17, GAP-10, D-05)."
+        },
+        {
+          "id": "E05-02b",
+          "title": "API 隔離 và 隔離解除 không cần duyệt",
+          "role": "BE",
+          "acceptance": [
+            "Endpoint nhận action QUARANTINE hoặc RELEASE cùng rationale; chỉ R-QC, vai khác trả 403, chưa đăng nhập trả 401.",
+            "Quyết định bằng hàm E05-01: lô cần duyệt trả hướng dẫn tạo yêu cầu duyệt, không đổi trạng thái; INVALID_TRANSITION 409 kèm nhãn trạng thái 可用/隔離中/廃棄 (không phải mã thô), LOT_NOT_FOUND 404, RATIONALE_REQUIRED 422.",
+            "Gỡ cách ly lô có 期限 đã tới hoặc đã qua vẫn thực hiện nhưng phản hồi kèm cảnh báo hạn (GAP-32).",
+            "Phản hồi trả lô sau thay đổi."
+          ],
+          "constraint": "消費期限/賞味期限 và 日付逆転",
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một API kèm test, ghép hàm quy tắc với hàm giao dịch.",
+          "why_complexity": "Nhiều nhánh lỗi và phân quyền có nguồn rõ, thêm cảnh báo hạn dùng; khuôn mẫu đã quen."
+        }
+      ]
+    },
+    {
+      "id": "E05-03",
+      "title": "Luồng duyệt 廃棄 và gỡ cách ly lô sai lệch mức cao",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-03-06-inventory-status-change.md §4.2, §5, Implementation Mapping",
+        "rules/business-rules.md §5.2, §7 BR-HA-01, BR-MC-02",
+        "database/data-model-target.md §4.4 (approval_requests, lot_status_events), §6",
+        "permissions/permissions-matrix.md §3, §4"
+      ],
+      "summary": "Dựng phần theo từng loại hành động của luồng duyệt: R-QC tạo yêu cầu SCRAP hoặc RELEASE_HIGH, người duyệt quyết định, và khi được duyệt hệ thống thực hiện chuyển trạng thái trong một giao dịch. Lô giữ trạng thái cũ trong lúc chờ.",
+      "acceptance": [
+        "Lô không đổi trạng thái cho tới khi yêu cầu được duyệt; 承認待ち là trạng thái của yêu cầu, không phải cột lots.status.",
+        "Người đề xuất không thể tự duyệt, kiểm ở cả server lẫn DB.",
+        "Duyệt xong có dòng lot_status_events mang approved_by và approval_request_id."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E05-01",
+        "E05-02a",
+        "E03-03",
+        "E02-01",
+        "E03-06",
+        "E03-04"
+      ],
+      "subs": [
+        {
+          "id": "E05-03a",
+          "title": "Tạo yêu cầu duyệt SCRAP và RELEASE_HIGH",
+          "role": "BE",
+          "acceptance": [
+            "R-QC tạo yêu cầu qua dịch vụ yêu cầu duyệt chung; SCRAP mang số lượng đề xuất hủy (mặc định toàn bộ qty_available), RELEASE_HIGH chỉ tạo được cho lô thuộc ca sai lệch mức cao; lý do bắt buộc.",
+            "Chỉ tạo được khi lô đang 隔離中; mỗi lô tối đa một yêu cầu PENDING, yêu cầu thứ hai trả lỗi rõ ràng.",
+            "API đọc lô trả cờ 承認待ち suy ra từ yêu cầu đang mở."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một API kèm test, dùng dịch vụ yêu cầu duyệt có sẵn ở nhóm phân quyền.",
+          "why_complexity": "Nhiều điều kiện tạo yêu cầu theo loại hành động và trạng thái lô, có nguồn rõ (§4.2)."
+        },
+        {
+          "id": "E05-03b",
+          "title": "Xử lý quyết định duyệt hoặc từ chối và thực hiện chuyển trạng thái",
+          "role": "BE",
+          "acceptance": [
+            "R-APR duyệt SCRAP, R-MGR duyệt RELEASE_HIGH; vai khác trả 403; người duyệt trùng người đề xuất bị từ chối.",
+            "Duyệt: trong một giao dịch đổi trạng thái, đặt qty_available về 0 cho 廃棄, ghi lot_status_events với qty_delta âm cho số lượng hủy, approved_by, approval_request_id, và audit.",
+            "Từ chối: lô không đổi, lý do từ chối được lưu; nếu trạng thái lô đã đổi trong lúc chờ thì duyệt không thực thi và trả INVALID_TRANSITION.",
+            "Test: hai người duyệt đồng thời, tự duyệt, lô đổi giữa chừng."
+          ],
+          "scope": 2,
+          "complexity": 4,
+          "why_scope": "Một API kèm giao dịch dùng lại hàm của E05-02a, một đơn vị trọn vẹn.",
+          "why_complexity": "Phê duyệt maker-checker kèm đồng thời và nhiều ca biên khi trạng thái đổi giữa chừng (D-06, Q22)."
+        }
+      ]
+    },
+    {
+      "id": "E05-04",
+      "title": "Màn chi tiết lô SCR-03-06: tóm tắt, lịch sử và chuyển trạng thái",
+      "role": "FE",
+      "specs": [
+        "screens/SCR-03-06-inventory-status-change.md §2, §3 ⑨–⑱, §4, §5, §7, §9",
+        "permissions/permissions-matrix.md §3 (cột SCR-03-06)"
+      ],
+      "summary": "Dựng màn chi tiết một lô mở từ danh sách: khối tóm tắt lô, khối chuyển trạng thái thay cho hộp thoại prompt của prototype, và bảng lịch sử trạng thái chỉ đọc.",
+      "acceptance": [
+        "Chỉ hiện các nút chuyển hợp lệ cho trạng thái hiện tại (không làm mờ nút không hợp lệ); lô 廃棄 không có nút nào.",
+        "Mọi thông báo bằng tiếng Nhật theo §5 và §6, trạng thái hiển thị bằng nhãn 可用/隔離中/廃棄 chứ không phải mã.",
+        "R-QC thấy khối chuyển trạng thái; R-MGR, R-APR, R-AUD chỉ đọc lô và lịch sử; vai khác không thấy màn."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E05-06",
+        "E05-02"
+      ],
+      "subs": [
+        {
+          "id": "E05-04a",
+          "title": "Khối tóm tắt lô và bảng lịch sử trạng thái",
+          "role": "FE",
+          "acceptance": [
+            "Hiển thị ⑨ ロット概要, ⑩ trạng thái hiện tại và ⑭ liên kết ca sai lệch khi lô thuộc ca.",
+            "⑯ liệt kê 日時, 変更前→変更後, 理由, 実行者, 承認者 theo thứ tự thời gian, chỉ đọc.",
+            "Lịch sử rỗng hoặc lỗi tải hiện thông báo rõ (「該当なし」, thẻ lỗi)."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Một khối hiển thị chỉ đọc trên một màn, gọi hai API đọc.",
+          "why_complexity": "Hiển thị dữ liệu và vài trạng thái rỗng/lỗi, không có quy tắc nghiệp vụ."
+        },
+        {
+          "id": "E05-04b",
+          "title": "Khối chuyển trạng thái: nút hợp lệ, lý do và xác nhận",
+          "role": "FE",
+          "acceptance": [
+            "⑪ chỉ hiện nút hợp lệ; ⑫ textarea bắt buộc, tối đa 500 ký tự; ⑰ khóa khi ⑫ rỗng hoặc đang gửi; ⑱ đóng khối.",
+            "⑮ cảnh báo khi lô đang gắn đơn đã phân bổ (hiển thị cảnh báo, không tự xử lý phân bổ).",
+            "Lỗi INVALID_TRANSITION, CONFLICT, RATIONALE_REQUIRED hiện bằng tiếng Nhật; thành công làm mới ⑩ và ⑯.",
+            "Hộp thoại có focus trap và role=\"alert\" cho thông báo."
+          ],
+          "scope": 3,
+          "complexity": 3,
+          "why_scope": "Khối nhiều trạng thái chạm ba nguồn dữ liệu: đổi trạng thái, cảnh báo phân bổ và làm mới lịch sử.",
+          "why_complexity": "Nhiều nhánh hiển thị theo trạng thái lô và vai, đồng bộ nhiều tầng với kiểm phía server."
+        }
+      ]
+    },
+    {
+      "id": "E05-05",
+      "title": "Gửi yêu cầu duyệt và duyệt/từ chối trên màn lô",
+      "role": "FE",
+      "specs": [
+        "screens/SCR-03-06-inventory-status-change.md §3 ⑬, §4.2, §5 (blocked chờ duyệt), §7.1",
+        "permissions/permissions-matrix.md §3, §4"
+      ],
+      "summary": "Thêm vào màn lô: R-QC chọn nhóm người duyệt (⑬) và gửi yêu cầu; lô có yêu cầu đang mở hiện huy hiệu 承認待ち; R-APR và R-MGR thấy yêu cầu thuộc quyền mình và duyệt hoặc từ chối.",
+      "acceptance": [
+        "⑬ chỉ hiện khi chuyển cần duyệt (廃棄, 隔離解除 mức cao) và chỉ cho đúng nhóm người duyệt của hành động đó.",
+        "Huy hiệu 承認待ち suy ra từ yêu cầu đang mở; R-APR chỉ thấy yêu cầu 廃棄, R-MGR chỉ thấy yêu cầu gỡ cách ly mức cao.",
+        "Người đề xuất không thấy nút duyệt; thử tự duyệt hiện 「申請者は承認者になれません」."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E05-03",
+        "E05-04"
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một khối UI bổ sung trên màn đã có, gọi hai API duyệt.",
+      "why_complexity": "Hiển thị theo vai và theo trạng thái yêu cầu, nhiều nhánh nhưng đã có bảng quy tắc ở §4.2."
+    },
+    {
+      "id": "E05-06",
+      "title": "API đọc và danh sách lô theo trạng thái",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-03-06-inventory-status-change.md §3 ② ③ ⑤ ⑨ ⑯, Implementation Mapping",
+        "database/prototype-vs-design-gaps.md GAP-17"
+      ],
+      "summary": "Dựng các API đọc phục vụ màn lô (danh sách có lọc, chi tiết, lịch sử) và danh sách lô để R-QC chọn lô cần xử lý. Danh sách đầy đủ của SCR-03-07 nằm ngoài phạm vi.",
+      "acceptance": [
+        "Danh sách lọc được theo trạng thái, SKU và mã lô, có phân trang, sắp theo hạn.",
+        "Chi tiết và lịch sử chỉ trả cho vai được phép xem; chưa đăng nhập trả 401, vai khác trả 403."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E02-01",
+        "E03-01",
+        "E02-07a"
+      ],
+      "subs": [
+        {
+          "id": "E05-06a",
+          "title": "API đọc: danh sách, chi tiết lô và lịch sử trạng thái",
+          "role": "BE",
+          "acceptance": [
+            "GET danh sách nhận status, sku, q (tìm mã lô không phân biệt hoa thường), offset và limit; trả lô kèm SKU, vùng nhiệt, loại hạn, vị trí, định danh bò/gạo.",
+            "GET chi tiết trả thêm số lượng khả dụng và nhận, cờ 承認待ち theo yêu cầu đang mở, và liên kết ca sai lệch nếu có.",
+            "GET lịch sử trả các dòng lot_status_events theo thứ tự thời gian; R-QC, R-MGR, R-APR, R-AUD đọc được."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Một nhóm API đọc kèm test, truy vấn lots và lot_status_events.",
+          "why_complexity": "Lọc, phân trang và kiểm vai; khuôn mẫu CRUD đọc đã rõ."
+        },
+        {
+          "id": "E05-06b",
+          "title": "Danh sách lô ②③⑤ trên giao diện",
+          "role": "FE",
+          "acceptance": [
+            "Lọc theo ② 全状態/可用/隔離中/廃棄 và tìm mã lô ③ (không phát request mỗi phím gõ); bảng ⑤-1…⑤-10 theo §3.",
+            "Danh sách trống hiện 「該当なし」, lỗi tải hiện thẻ lỗi; chọn lô mở màn chi tiết E05-04.",
+            "② và ③ có nhãn truy cập (label hoặc aria-label)."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Một màn danh sách đơn giản gọi một API.",
+          "why_complexity": "Lọc và vài trạng thái rỗng/lỗi, khuôn mẫu đã rõ."
+        }
+      ]
+    },
+    {
+      "id": "E05-07",
+      "title": "Làm rõ các điểm còn mở của đổi trạng thái lô",
+      "role": "BA",
+      "specs": [
+        "screens/SCR-03-06-inventory-status-change.md §3 ⑮, §4.1, §4.2, Prototype khác thiết kế điểm 6, 7, 9",
+        "database/prototype-vs-design-gaps.md GAP-32"
+      ],
+      "summary": "Chốt với Khách hàng những điểm spec chưa trả lời mà ảnh hưởng đến cách dựng: số phận phân bổ khi lô bị cách ly hoặc hủy, số lượng 廃棄, vị trí sau gỡ cách ly, và mức xử lý lô quá hạn khi gỡ cách ly.",
+      "acceptance": [
+        "Có quyết định ghi lại: lô đang gắn đơn đã phân bổ khi bị 隔離 hoặc 廃棄 thì chỉ cảnh báo hay phải giải phóng phân bổ, và ai thực hiện.",
+        "Có quyết định về số lượng 廃棄 (toàn bộ hay từng phần) và vị trí đích sau gỡ cách ly.",
+        "Có quyết định cảnh báo hay chặn khi gỡ cách ly lô đã quá hạn, và định nghĩa 'ca sai lệch mức cao' thống nhất với nhóm giám sát nhiệt.",
+        "Các issue E05-02, E05-03, E05-04 được cập nhật nếu quyết định khác giả định."
+      ],
+      "constraint": null,
+      "depends_on": [],
+      "scope": 1,
+      "complexity": 2,
+      "why_scope": "Một vòng trao đổi và cập nhật tài liệu trên một màn.",
+      "why_complexity": "Vài điểm cần quyết định, không có thuật toán; rủi ro nằm ở thời gian chờ khách trả lời."
+    }
+  ],
+  "not_covered": [
+    {
+      "spec": "screens/SCR-03-06-inventory-status-change.md §1 (SCR-03-07 在庫照会)",
+      "reason": "Màn tra cứu tồn đầy đủ (F03-07) chưa có spec chi tiết; chỉ dựng danh sách tối thiểu để chọn lô vào màn đổi trạng thái (E05-06)."
+    },
+    {
+      "spec": "database/data-model-target.md §7 (F03-01…03, F03-05, stock_movements)",
+      "reason": "Sức chứa, đề xuất vị trí, di chuyển tồn, kiểm kê và sổ chuyển động tồn chưa thiết kế chi tiết; ánh xạ vị trí sau gỡ cách ly dùng cấu hình tối thiểu cho tới khi có F03-02."
+    },
+    {
+      "spec": "screens/SCR-03-06-inventory-status-change.md §3 ⑭ và §8 (SCR-08-03 逸脱ケース)",
+      "reason": "Màn quản lý ca sai lệch thuộc nhóm giám sát nhiệt; E05 chỉ đọc quan hệ lô và ca để quyết định mức cao và hiển thị liên kết."
+    },
+    {
+      "spec": "database/data-model-target.md §4.4 (allocation_reversals) cho trường hợp giải phóng phân bổ khi lô bị cách ly hoặc hủy",
+      "reason": "Phụ thuộc quyết định của E05-07 và nhóm phân bổ; chưa thành issue riêng."
+    },
+    {
+      "spec": "Test E2E và dữ liệu thử cho luồng cách ly và duyệt",
+      "reason": "Theo quy ước chia việc, E2E và dữ liệu thử thuộc nhóm kiểm thử và chất lượng (E10)."
+    }
+  ],
+  "spec_gaps": [
+    {
+      "spec": "screens/SCR-03-06-inventory-status-change.md §3 ⑮ và §4.1",
+      "gap": "Spec chỉ cảnh báo khi lô đang gắn đơn phân bổ bị chuyển 隔離 hoặc 廃棄, không nói phân bổ và đơn đó được xử lý thế nào.",
+      "handling": "tạo issue làm rõ",
+      "note": "Xem E05-07. Trong lúc chờ chỉ hiển thị cảnh báo, không tự giải phóng phân bổ."
+    },
+    {
+      "spec": "screens/SCR-03-06-inventory-status-change.md Implementation Mapping (số lượng hủy, Q22); database/data-model-target.md §4.4",
+      "gap": "廃棄 được hiểu là số lượng đã duyệt hủy, nhưng không nói hủy từng phần hay cả lô; prototype đặt qty_available về 0.",
+      "handling": "tạo issue làm rõ",
+      "note": "Xem E05-07. Giả định tạm: hủy toàn bộ qty_available của lô, đề xuất mang số lượng đó, lot_status_events.qty_delta ghi số âm tương ứng."
+    },
+    {
+      "spec": "screens/SCR-03-06-inventory-status-change.md §4 Interaction Notes, Prototype khác thiết kế điểm 7",
+      "gap": "Vị trí lô sau gỡ cách ly đang là bảng cứng C-Q-01→C-01-01, F-Q-01→F-01-01; thiết kế đích dùng locations nhưng F03-02 (đề xuất vị trí) chưa thiết kế.",
+      "handling": "tạo issue làm rõ",
+      "note": "Xem E05-07. Giả định tạm: ánh xạ vị trí cách ly sang vị trí thường cùng vùng dưới dạng cấu hình dữ liệu; lô 常温 giữ nguyên vị trí."
+    },
+    {
+      "spec": "database/prototype-vs-design-gaps.md GAP-32",
+      "gap": "Spec nói cảnh báo hoặc chặn khi gỡ cách ly lô quá hạn và 'mức chặn hỏi khách', chưa chốt.",
+      "handling": "tạo issue làm rõ",
+      "note": "Xem E05-07. Giả định tạm: cảnh báo trong phản hồi và trên giao diện, không chặn."
+    },
+    {
+      "spec": "screens/SCR-03-06-inventory-status-change.md §4.2; database/data-model-target.md §4.5 (deviation_cases, deviation_case_lots)",
+      "gap": "'Ca sai lệch mức cao' quyết định ai duyệt gỡ cách ly, nhưng quản lý ca (SCR-08-03) chưa có spec chi tiết nên chưa biết cách xác định lô thuộc ca mức cao.",
+      "handling": "giả định",
+      "note": "Mức cao = lô có dòng deviation_case_lots chưa có released_at thuộc ca severity = 3 chưa đóng. Test dùng dữ liệu tạo trực tiếp trong bảng; màn quản lý ca nằm ngoài E05."
+    },
+    {
+      "spec": "database/data-model-target.md §3 (lots: trạng thái HOLD suy từ deviation_case_lots) so với screens/SCR-03-06-inventory-status-change.md §4.1",
+      "gap": "Mô hình đích nói lô có thể ở HOLD (suy từ ca sai lệch) nhưng bảng chuyển trạng thái chỉ có 可用, 隔離中, 廃棄; không nói HOLD có cho 隔離 hoặc 廃棄 trực tiếp không.",
+      "handling": "giả định",
+      "note": "HOLD không phải giá trị của cột trạng thái; lô đang HOLD vẫn coi là 可用 về cột nên được phép 隔離, các nhánh khác theo bảng §4.1. Cần BA xác nhận cùng E07."
+    },
+    {
+      "spec": "database/data-model-target.md §4.4 (approval_requests) so với permissions/permissions-matrix.md §4",
+      "gap": "approval_requests không có cột nhóm người duyệt, trong khi ⑬ cho chọn R-MGR hoặc R-APR; chưa nói ai quyết định nhóm duyệt.",
+      "handling": "giả định",
+      "note": "Nhóm duyệt do server suy từ action (SCRAP → R-APR, RELEASE_HIGH → R-MGR); ⑬ chỉ hiển thị nhóm đó, không cho chọn tự do."
+    }
+  ]
+}

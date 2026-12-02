@@ -1,0 +1,367 @@
+{
+  "epic": {
+    "id": "E04",
+    "title": "Nhập hàng và kiểm hàng",
+    "goal": "Nhân viên nhận hàng nhập từng dòng tại cửa nhận; hệ thống chặn khi thiếu trường bắt buộc, so nhiệt độ đo thực với ngưỡng đang hiệu lực, rồi tạo lô 可用 hoặc đưa vào cách ly. Mọi bước ghi trong một giao dịch, thử lại không tạo lô trùng, kèm ảnh và mã truy xuất theo lane gạo/bò.",
+    "specs": [
+      "screens/SCR-02-02-inbound-inspection.md",
+      "rules/business-rules.md §5.1 (BR-IN-01…05), §3",
+      "database/prototype-vs-design-gaps.md GAP-10, GAP-11, GAP-13, GAP-21, GAP-22",
+      "database/data-model-target.md §4.4, §4.8, §5, §6",
+      "permissions/permissions-matrix.md §3 (cột SCR-02-02)"
+    ],
+    "constraint": "ngưỡng 3 dải nhiệt có version"
+  },
+  "issues": [
+    {
+      "id": "E04-01",
+      "title": "Hàm quy tắc kiểm hàng nhập: kiểm trường, đánh giá nhiệt, chọn vị trí",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-02-02-inbound-inspection.md §3, §4 (bảng quyết định), §6",
+        "rules/business-rules.md §5.1 BR-IN-01…03, §3",
+        "database/prototype-vs-design-gaps.md GAP-11, GAP-22"
+      ],
+      "summary": "Viết các hàm thuần (không đọc DB, không gọi mạng) cho toàn bộ quy tắc của màn kiểm hàng nhập: kiểm trường bắt buộc và định dạng, đánh giá nhiệt đo thực theo ngưỡng của version đang hiệu lực, và quyết định lô được nhận hay cách ly cùng vị trí lưu. API và giao diện chỉ gọi lại các hàm này.",
+      "acceptance": [
+        "Mọi nhánh của bảng quyết định SCR-02-02 §4 và các ca TC-TP-01…03, TC-TR-01…02 trong rules §8 đều có test đơn vị và chạy xanh.",
+        "Hàm không phụ thuộc DB hay khung web; ngưỡng nhiệt được truyền vào như tham số, không viết cứng trong mã.",
+        "Kết quả trả về mã lỗi và dữ liệu đủ để API/UI dựng thông báo (danh sách trường thiếu, mã vùng, khoảng ngưỡng, version đã dùng)."
+      ],
+      "constraint": "ngưỡng 3 dải nhiệt có version",
+      "depends_on": [],
+      "subs": [
+        {
+          "id": "E04-01a",
+          "title": "Hàm kiểm trường bắt buộc và định dạng của dòng nhập",
+          "role": "BE",
+          "acceptance": [
+            "Thiếu bất kỳ trường nào trong 7 trường P0 (包装, 数量, ロット, 期限タイプ, 期限, 実測温度, 写真) hoặc SKU, 製造日 thì trả MISSING_FIELDS kèm danh sách đủ các trường thiếu, đúng thứ tự trên màn (TC-TP-03).",
+            "SKU lane bò: mã không đủ 10 chữ số trả BEEF_ID_INVALID và không tự sửa; lane gạo: ô xuất xứ rỗng sau trim trả RICE_ORIGIN_REQUIRED (TC-TR-01, TC-TR-02).",
+            "期限日 ≤ 製造日 trả EXPIRY_BEFORE_MFG; 数量 không phải số nguyên dương trả QTY_INVALID; 製造日 sau ngày nhận (lịch JST) bị chặn; 期限日 đã qua ngày nhận chỉ trả cảnh báo, không chặn.",
+            "Các ca biên ngày (cùng ngày, sát nửa đêm JST) có test."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một hàm thuần kèm test, chỉ chạm một module quy tắc (SCR-02-02 §6, BR-IN-01…03).",
+          "why_complexity": "Nhiều quy tắc có nguồn rõ nhưng độc lập: 7 trường Q27, hai lane truy xuất, ba kiểm ngày/số lượng."
+        },
+        {
+          "id": "E04-01b",
+          "title": "Hàm đánh giá nhiệt và quyết định lô (nhận hoặc cách ly)",
+          "role": "BE",
+          "acceptance": [
+            "So nhiệt đo với ngưỡng của version truyền vào; hai đầu mút tính là đạt: 常温 15,0 và 25,0; 冷蔵 0,0 và 5,0; 冷凍 −18,0 đạt, −17,9 không đạt (TC-TP-01).",
+            "Ngoài ngưỡng, SKU 冷蔵/冷凍: lô QUARANTINE và tự gán vị trí cách ly của vùng (bỏ qua ô chọn); SKU 常温: QUARANTINE tại vị trí đã chọn. Lý do ghi mã vùng và khoảng ngưỡng (TC-TP-02).",
+            "Vùng nhiệt của vị trí khác vùng SKU trả ZONE_MISMATCH, không có ngoại lệ trong phạm vi này.",
+            "Kết quả luôn kèm policy_version đã dùng để ghi vào bản ghi kiểm."
+          ],
+          "constraint": "ngưỡng 3 dải nhiệt có version",
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một hàm thuần kèm test, một module (temperature-rules ở bản thiết kế đích, SCR-02-02 §4).",
+          "why_complexity": "Nhiều nhánh theo vùng nhiệt và loại SKU với ca biên đầu mút; ngưỡng phải đến từ version, không từ hằng số (BR-TEMP-01)."
+        }
+      ]
+    },
+    {
+      "id": "E04-02",
+      "title": "API xác nhận kiểm hàng nhập: một giao dịch, thử lại không tạo trùng",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-02-02-inbound-inspection.md §4, §6, Implementation Mapping",
+        "rules/business-rules.md §5.1 BR-IN-04, BR-IN-05",
+        "database/prototype-vs-design-gaps.md GAP-10, GAP-13",
+        "database/data-model-target.md §4.8, §5, §6"
+      ],
+      "summary": "Dựng endpoint POST /api/inbound: kiểm lại toàn bộ ở server bằng hàm E04-01, chọn version nhiệt đang hiệu lực, rồi ghi lô, bản ghi kiểm, ảnh và nhật ký audit trong cùng một giao dịch. Thử lại cùng yêu cầu không tạo lô thứ hai.",
+      "acceptance": [
+        "Một lần xác nhận tạo đủ lô, bản ghi kiểm, tham chiếu ảnh và audit hoặc không tạo gì; không còn lô thiếu bản ghi kiểm (GAP-10).",
+        "Yêu cầu trùng hoặc đồng thời không tạo hai lô cho cùng bộ (nhà cung cấp, SKU, mã lô).",
+        "Chỉ R-WH được ghi; R-QC, R-MGR, R-AUD chỉ đọc kết quả; chưa đăng nhập trả 401."
+      ],
+      "constraint": "ngưỡng 3 dải nhiệt có version",
+      "depends_on": [
+        "E04-01",
+        "E04-03",
+        "E02-01",
+        "E02-02",
+        "E03-01"
+      ],
+      "subs": [
+        {
+          "id": "E04-02a",
+          "title": "Hàm giao dịch DB ghi lô, kiểm nhập, ảnh và audit",
+          "role": "DB",
+          "acceptance": [
+            "Một lần gọi ghi lots, inspections (packaging_state, expiry_type, tham chiếu version nhiệt), liên kết inspection_photos và audit_events trong cùng giao dịch; lỗi ở bước nào thì hoàn tác tất cả.",
+            "DB có ràng buộc duy nhất (supplier_code, sku_id, lot_code) và check expiry_date > mfg_date; trùng trả LOT_ALREADY_EXISTS và không tạo bản ghi nào.",
+            "Ghi thêm một dòng lot_status_events khởi tạo (from_status rỗng) cùng giao dịch để lịch sử trạng thái đầy đủ từ lúc nhập.",
+            "Test tích hợp: hai yêu cầu đồng thời cùng bộ khóa chỉ một thành công; lỗi chèn audit không để lại lô mồ côi."
+          ],
+          "scope": 2,
+          "complexity": 4,
+          "why_scope": "Một hàm giao dịch DB là một đơn vị làm việc trọn vẹn dù chạm bốn bảng (data-model-target §6, dòng 'Giao dịch').",
+          "why_complexity": "Giao dịch và đồng thời, nhiều ca biên khi thử lại (F02-04, GAP-10, GAP-13)."
+        },
+        {
+          "id": "E04-02b",
+          "title": "Endpoint POST /api/inbound: kiểm, đánh giá, ghi, chống trùng",
+          "role": "BE",
+          "acceptance": [
+            "Server tự kiểm bằng hàm E04-01, không tin client; mã lỗi đúng SCR-02-02 §6: SKU_NOT_FOUND 404, MISSING_FIELDS/BEEF_ID_INVALID/RICE_ORIGIN_REQUIRED/EXPIRY_BEFORE_MFG/QTY_INVALID/ZONE_MISMATCH/PHOTO_INVALID 422, LOT_ALREADY_EXISTS 409.",
+            "Version nhiệt chọn theo ngày nhận (JST) của vùng SKU; không có version hiệu lực thì trả POLICY_NOT_FOUND và không ghi gì.",
+            "Có Idempotency-Key: gọi lại cùng key và cùng nội dung trả kết quả cũ, cùng key khác nội dung trả 422; không có key thì trùng bộ khóa trả 409.",
+            "Phản hồi 201 gồm kết quả ACCEPTED hoặc QUARANTINED, lô, vị trí và lý do; vai không phải R-WH ghi trả 403."
+          ],
+          "constraint": "ngưỡng 3 dải nhiệt có version",
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một API kèm test, ghép hàm quy tắc với hàm giao dịch (SCR-02-02 Implementation Mapping).",
+          "why_complexity": "Nhiều nhánh lỗi có nguồn rõ, thêm phân quyền và idempotency nhưng khuôn mẫu đã quen."
+        }
+      ]
+    },
+    {
+      "id": "E04-03",
+      "title": "Tải ảnh kiểm hàng (1–5 ảnh) và lưu hash",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-02-02-inbound-inspection.md §3 ⑯, §6",
+        "database/data-model-target.md §4.4 (inspection_photos)",
+        "database/prototype-vs-design-gaps.md GAP-11"
+      ],
+      "summary": "Dựng API tải ảnh cho dòng kiểm nhập: nhận JPEG/PNG, kiểm dung lượng và số lượng, lưu file vào kho đối tượng của nền tảng và ghi inspection_photos kèm sha256. Ảnh được tải lên trước, dòng nhập tham chiếu theo khóa đối tượng khi xác nhận.",
+      "acceptance": [
+        "Chỉ nhận JPEG/PNG, mỗi ảnh ≤ 5 MB, tối thiểu 1 và tối đa 5 ảnh mỗi dòng nhập; vi phạm trả PHOTO_INVALID (422), thiếu ảnh trả MISSING_FIELDS cho 写真.",
+        "Mỗi ảnh ghi object_key, sha256, captured_at, byte_size vào inspection_photos; bảng chỉ thêm, không sửa hoặc xóa.",
+        "Ảnh chỉ gắn vào bản ghi kiểm khi giao dịch xác nhận ở E04-02 thành công.",
+        "Có test cho sai định dạng, quá dung lượng, sáu ảnh và ảnh hợp lệ."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E02-01",
+        "E02-07a"
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một API kèm một bảng (inspection_photos), chưa tính màn hình.",
+      "why_complexity": "Kiểm định dạng, dung lượng, số lượng, tích hợp kho đối tượng và băm file: nhiều nhánh nhưng đã rõ nguồn (SCR-02-02 ⑯)."
+    },
+    {
+      "id": "E04-04",
+      "title": "Màn 入荷検品 trên thiết bị dùng chung",
+      "role": "FE",
+      "specs": [
+        "screens/SCR-02-02-inbound-inspection.md §2, §3, §5, §7, §9, §10",
+        "permissions/permissions-matrix.md §3 (cột SCR-02-02)"
+      ],
+      "summary": "Dựng form kiểm hàng nhập theo SCR-02-02: các trường ②–⑪, ô 包装 và 写真, nút 検品確定 và thẻ kết quả. Màn dùng trên thiết bị dùng chung ở cửa nhập nên nút lớn, một cột, báo lỗi rõ.",
+      "acceptance": [
+        "Chọn SKU làm đổi hậu tố ⑥, nhãn ngưỡng ⑧, hiện ⑩ (bò) hoặc ⑪ (gạo) và version nhiệt ⑬ đúng như SCR-02-02 §7.",
+        "Thông báo lỗi hiển thị bằng tiếng Nhật theo §6, không còn mã thô; lỗi mạng và lỗi tải master không làm nút kẹt trạng thái đang gửi.",
+        "R-WH nhập được; R-QC, R-MGR, R-AUD thấy màn chỉ đọc, form ẩn; vai khác không thấy màn (§7.1)."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E04-02",
+        "E04-06"
+      ],
+      "subs": [
+        {
+          "id": "E04-04a",
+          "title": "Form kiểm hàng: trường, ngưỡng và trường theo lane",
+          "role": "FE",
+          "acceptance": [
+            "Hiển thị ②–⑪ và ⑬ theo §3; ⑨ chỉ liệt kê vị trí thuộc vùng nhiệt của SKU lấy từ master; ③ chọn từ danh sách nhà cung cấp và có thể để trống.",
+            "Kiểm phía client khi blur/submit: trường bắt buộc, mã bò 10 chữ số, 数量 ≥ 1, 期限日 sau 製造日; thông báo đúng nguyên văn tiếng Nhật trong §6.",
+            "Nút 検品確定 khóa khi chưa chọn SKU hoặc đang gửi; nhãn ngưỡng ⑧ và version ⑬ lấy từ dữ liệu trả về, không viết cứng."
+          ],
+          "constraint": "ngưỡng 3 dải nhiệt có version",
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một màn đơn giản với một form (SCR-02-02 §2).",
+          "why_complexity": "Nhiều nhánh hiển thị theo SKU, lane và vùng nhiệt (§7 Conditional UI) cùng kiểm client."
+        },
+        {
+          "id": "E04-04b",
+          "title": "Gửi form, thẻ kết quả và các trạng thái lỗi",
+          "role": "FE",
+          "acceptance": [
+            "Đạt: ⑭ xanh 「受入確定：ロット {lot_code} を {location} に登録しました」, form xóa trừ SKU và 仕入先; cách ly: ⑭ vàng nêu lý do và có liên kết sang SCR-03-06.",
+            "Mất mạng: chặn xác nhận và báo lỗi, không có hàng đợi offline cho màn này (§5).",
+            "⑭ có role=\"alert\"; nút và ô nhập cỡ chạm ≥ 44 px; layout một cột dưới 768 px."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một khối hành động và hiển thị kết quả trên cùng một màn, gọi một API.",
+          "why_complexity": "Nhiều trạng thái UI có nguồn rõ (§5: loading, success, blocked, error, offline) và yêu cầu truy cập."
+        },
+        {
+          "id": "E04-04c",
+          "title": "Ô 包装 và 写真 (chọn một, 1–5 ảnh)",
+          "role": "FE",
+          "acceptance": [
+            "⑮ là danh sách chọn một, không chọn sẵn; để trống thì báo 「未入力：包装」.",
+            "⑯ cho chọn hoặc chụp 1–5 ảnh JPEG/PNG ≤ 5 MB, có xem trước và xóa từng ảnh; sai định dạng hoặc dung lượng hiện 「写真は1〜5枚、各5MB以下のJPEG/PNGにしてください」.",
+            "Giá trị 包装 khác 良好 chỉ ghi nhận, không đổi kết quả 受入/隔離."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Hai ô nhập mới trên cùng màn, một thao tác tải ảnh.",
+          "why_complexity": "Vài validation và nhánh đơn giản, không có quy tắc nghiệp vụ riêng."
+        }
+      ]
+    },
+    {
+      "id": "E04-05",
+      "title": "Ô quét mã vạch GS1-128 điền lô và hạn",
+      "role": "FE",
+      "specs": [
+        "screens/SCR-02-02-inbound-inspection.md §3 ⑰ [Giả định Q04]"
+      ],
+      "summary": "Thêm ô バーコードスキャナー入力 vào form kiểm hàng: nhận chuỗi GS1-128 từ đầu quét, tách mã lô và hạn rồi điền vào ④ và ⑥ để nhân viên kiểm tra trước khi xác nhận.",
+      "acceptance": [
+        "Quét chuỗi hợp lệ điền ④ và ⑥; người dùng vẫn sửa được hai ô này trước khi xác nhận.",
+        "Chuỗi không đọc được hiện lỗi rõ, không điền gì và không xóa dữ liệu đã nhập ở các ô khác.",
+        "Hàm tách chuỗi có test đơn vị cho từng mã định danh được hỗ trợ."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E04-04"
+      ],
+      "scope": 1,
+      "complexity": 3,
+      "why_scope": "Một ô nhập trên màn, điền hai trường có sẵn (SCR-02-02 ⑰).",
+      "why_complexity": "Phân tích chuỗi GS1-128 có nhiều mã định danh và độ dài biến đổi, nên nhiều nhánh dù phạm vi nhỏ."
+    },
+    {
+      "id": "E04-06",
+      "title": "API đọc master phục vụ form kiểm hàng",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-02-02-inbound-inspection.md Implementation Mapping (GET /api/masters)",
+        "database/data-model-target.md §4.2, §4.3, §5",
+        "database/prototype-vs-design-gaps.md GAP-19"
+      ],
+      "summary": "Dựng endpoint chỉ đọc trả cho form kiểm hàng danh sách SKU (vùng nhiệt, loại hạn, lane truy xuất), vị trí theo vùng và loại, nhà cung cấp đang hoạt động, và ngưỡng của version đang hiệu lực cho từng vùng.",
+      "acceptance": [
+        "Trả skus (zone, expiry_type, trace_lane), locations (zone, kind NORMAL hoặc QUARANTINE), suppliers đang hoạt động và ngưỡng của version hiệu lực tại ngày hiện tại (JST) kèm policy_version.",
+        "Không trả version tương lai chưa tới ngày hiệu lực; không còn danh sách vị trí viết cứng trong mã.",
+        "R-WH, R-QC, R-MGR, R-AUD gọi được; chưa đăng nhập trả 401, vai khác 403."
+      ],
+      "constraint": "ngưỡng 3 dải nhiệt có version",
+      "depends_on": [
+        "E02-02",
+        "E03-01"
+      ],
+      "scope": 2,
+      "complexity": 2,
+      "why_scope": "Một API chỉ đọc kèm test, truy vấn vài bảng master đã có.",
+      "why_complexity": "Có vài điều kiện chọn version theo ngày và lọc theo vai; còn lại là CRUD đọc."
+    },
+    {
+      "id": "E04-07",
+      "title": "Làm rõ các giá trị còn chờ chốt của màn kiểm hàng nhập",
+      "role": "BA",
+      "specs": [
+        "screens/SCR-02-02-inbound-inspection.md §3 ⑮ ⑯, §6",
+        "database/prototype-vs-design-gaps.md GAP-11, GAP-22"
+      ],
+      "summary": "Chốt với Khách hàng những giá trị mà spec đang để dạng đề xuất: bộ giá trị 包装, số ảnh, và cách xử lý lô nhập đã quá hạn. Cập nhật spec để dev không phải đoán.",
+      "acceptance": [
+        "Có quyết định ghi lại về bộ giá trị và nhãn tiếng Nhật của 包装, số ảnh tối thiểu/tối đa và dung lượng tối đa.",
+        "Có quyết định về lô có 期限日 đã quá hạn lúc nhận: cảnh báo hay chặn, kèm câu thông báo tiếng Nhật được duyệt.",
+        "Các issue E04-01a, E04-03, E04-04c được cập nhật nếu quyết định khác giả định hiện tại."
+      ],
+      "constraint": null,
+      "depends_on": [],
+      "scope": 1,
+      "complexity": 2,
+      "why_scope": "Một vòng trao đổi và cập nhật tài liệu trên một màn.",
+      "why_complexity": "Vài điểm cần quyết định, không có thuật toán; chờ phản hồi khách là rủi ro lịch."
+    }
+  ],
+  "not_covered": [
+    {
+      "spec": "screens/SCR-02-02-inbound-inspection.md §8 (SCR-02-01 入荷予定)",
+      "reason": "Hẹn nhập (F02-01) chưa có spec chi tiết; form kiểm hàng không phụ thuộc phiếu hẹn nên chạy độc lập."
+    },
+    {
+      "spec": "screens/SCR-02-02-inbound-inspection.md §8 (SCR-02-03 入荷差異承認)",
+      "reason": "Chênh lệch số lượng so với phiếu hẹn (F02-03, Q20) chưa có spec chi tiết."
+    },
+    {
+      "spec": "screens/SCR-02-02-inbound-inspection.md §3 ⑱ (SCR-02-04 仮温度帯チケット)",
+      "reason": "Ngoại lệ vùng nhiệt (F02-06, Q15) chưa có spec chi tiết; trong phạm vi này ZONE_MISMATCH chặn tuyệt đối."
+    },
+    {
+      "spec": "database/prototype-vs-design-gaps.md GAP-21 (rice_transactions)",
+      "reason": "Cấu trúc giao dịch gạo (transaction ID, số lượng, đối tác) thuộc mục 'chưa thiết kế chi tiết' của data-model-target §7; giữ một ô xuất xứ như BR-TR-01."
+    },
+    {
+      "spec": "rules/business-rules.md §7 BR-HA-01 và quy trình HOLD → đo lại 15 phút (Q11)",
+      "reason": "Thuộc vòng đời sai lệch HACCP (F08-04), phụ trách bởi nhóm giám sát nhiệt."
+    },
+    {
+      "spec": "Test E2E trên thiết bị dùng chung và dữ liệu thử cho màn kiểm hàng",
+      "reason": "Theo quy ước chia việc, E2E và dữ liệu thử thuộc nhóm kiểm thử và chất lượng (E10)."
+    }
+  ],
+  "spec_gaps": [
+    {
+      "spec": "screens/SCR-02-02-inbound-inspection.md §3 ⑯ và Implementation Mapping; database/data-model-target.md §4.4",
+      "gap": "Screen spec nói data-model-target chỉ có một cột photo_key và bảng cho nhiều ảnh chưa thiết kế, nhưng data-model-target §4.4 đã có inspection_photos.",
+      "handling": "giả định",
+      "note": "Dùng bảng inspection_photos (1–5 ảnh, sha256, object_key) theo data-model-target §4.4; bỏ cột inspections.photo_key. Screen spec cần sửa cho khớp."
+    },
+    {
+      "spec": "screens/SCR-02-02-inbound-inspection.md §3 ③ so với database/data-model-target.md §5 (lots.supplier_code)",
+      "gap": "Screen spec để ③ là ô nhập tay, trong khi mô hình đích đã thay lots.supplier bằng supplier_code khóa ngoại sang suppliers.",
+      "handling": "giả định",
+      "note": "③ là danh sách chọn từ suppliers, không bắt buộc. Để trống thì lô vẫn được nhận và SCR-09-01 báo đứt liên kết do thiếu nhà cung cấp."
+    },
+    {
+      "spec": "screens/SCR-02-02-inbound-inspection.md §6 (ô ④ 'toàn hệ thống') so với database/data-model-target.md §5",
+      "gap": "Screen spec nói lot_code duy nhất toàn hệ thống, mô hình đích đổi thành duy nhất theo (supplier_code, sku_id, lot_code); hai chỗ mâu thuẫn.",
+      "handling": "giả định",
+      "note": "Theo data-model-target §5: 409 LOT_ALREADY_EXISTS khi trùng cả bộ ba. Hệ quả: cùng mã lô có thể xuất hiện ở nhiều nhà cung cấp hoặc SKU, màn truy xuất phải hiển thị kèm SKU và nhà cung cấp."
+    },
+    {
+      "spec": "screens/SCR-02-02-inbound-inspection.md §6 (LOT_ALREADY_EXISTS 409) so với database/data-model-target.md §4.8 và F02-04",
+      "gap": "Spec chỉ nói thử lại trả 409, mô hình đích lại có idempotency_keys 'trả kết quả cũ'; không nói endpoint nhập hàng dùng cơ chế nào.",
+      "handling": "giả định",
+      "note": "Hỗ trợ cả hai: có Idempotency-Key thì thử lại trả kết quả cũ; không có key thì trùng bộ khóa trả 409 LOT_ALREADY_EXISTS."
+    },
+    {
+      "spec": "screens/SCR-02-02-inbound-inspection.md §3 ⑮ (nhãn và bộ giá trị 包装), ⑯ (số ảnh)",
+      "gap": "Bộ giá trị 包装 và giới hạn ảnh đều đánh dấu [Suy luận], chờ BA/khách xác nhận (Q27) nhưng quyết định hình dạng cột dữ liệu và validation.",
+      "handling": "tạo issue làm rõ",
+      "note": "Xem E04-07. Trong lúc chờ, dùng 良好/破損/汚損/その他 và 1–5 ảnh JPEG/PNG ≤ 5 MB như spec đề xuất."
+    },
+    {
+      "spec": "database/prototype-vs-design-gaps.md GAP-22",
+      "gap": "GAP-22 nói thêm check DB và kiểm ngày JST nhưng 'ngưỡng cảnh báo hỏi khách'; chưa rõ lô 期限日 đã quá hạn bị chặn hay chỉ cảnh báo.",
+      "handling": "tạo issue làm rõ",
+      "note": "Xem E04-07. Giả định tạm: chặn 製造日 ở tương lai và 期限日 ≤ 製造日; 期限日 đã qua chỉ cảnh báo."
+    },
+    {
+      "spec": "database/data-model-target.md §4.4 (lot_status_events)",
+      "gap": "Spec nói mỗi lần QC RELEASE/SCRAP ghi một dòng lịch sử, không nói lô mới tạo khi nhập (nhất là lô vào QUARANTINE ngay) có dòng khởi tạo hay không.",
+      "handling": "giả định",
+      "note": "Ghi một dòng lot_status_events với from_status rỗng trong giao dịch nhập để lịch sử trạng thái bắt đầu từ lúc nhận; bỏ nếu BA xác nhận không cần."
+    },
+    {
+      "spec": "screens/SCR-02-02-inbound-inspection.md §3 ⑰ [Giả định Q04]",
+      "gap": "Spec chỉ nói GS1-128 chứa lô và hạn, không nêu mã định danh nào, cũng không nói hạn trong mã là 賞味期限 hay 消費期限.",
+      "handling": "giả định",
+      "note": "Hỗ trợ mã định danh GS1 (10) cho lô, (17) cho hạn dùng, (15) cho hạn tốt nhất; loại hạn trên màn vẫn lấy từ SKU, người dùng kiểm lại trước khi xác nhận."
+    },
+    {
+      "spec": "screens/SCR-02-02-inbound-inspection.md §4 (ZONE_MISMATCH) và §3 ⑱",
+      "gap": "Ngoại lệ vùng nhiệt đã duyệt (仮温度帯, Q15) làm vị trí được lệch vùng SKU, nhưng SCR-02-04 chưa có spec nên chưa biết ticket ảnh hưởng thế nào lên kiểm hàng.",
+      "handling": "để mở",
+      "note": "Phạm vi hiện tại chặn tuyệt đối ZONE_MISMATCH; mở lại khi có spec SCR-02-04."
+    }
+  ]
+}

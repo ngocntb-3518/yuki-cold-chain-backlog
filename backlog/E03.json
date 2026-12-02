@@ -1,0 +1,476 @@
+{
+  "epic": {
+    "id": "E03",
+    "title": "Đăng nhập, phân quyền, luồng duyệt",
+    "goal": "Thay cơ chế 'ai đăng nhập cũng đọc/ghi mọi bảng' của prototype bằng đăng nhập OIDC qua IdP của Khách hàng kèm MFA cho vai trò đặc quyền, RBAC 10 vai trò kiểm ở cả API và CSDL, và luồng duyệt maker-checker (người đề xuất khác người duyệt) dùng chung cho đổi master, hủy lô, gỡ cách ly mức cao và cờ 延長条件.",
+    "specs": [
+      "adr/ADR-006-rbac-maker-checker.md",
+      "permissions/permissions-matrix.md",
+      "database/data-model-target.md §4.1, §4.4, §6",
+      "database/prototype-vs-design-gaps.md GAP-01",
+      "architecture/architecture.md §5 (IF-IDP-01), §7 NFR-SEC-01, NFR-SEC-02",
+      "PREMISE.md D-06, D-07"
+    ],
+    "constraint": null
+  },
+  "issues": [
+    {
+      "id": "E03-01",
+      "title": "Bảng người dùng, vai trò và quyền",
+      "role": "DB",
+      "specs": [
+        "database/data-model-target.md §4.1",
+        "permissions/permissions-matrix.md §2, §3, §4",
+        "adr/ADR-006-rbac-maker-checker.md (Quyết định 1, 5)",
+        "database/prototype-vs-design-gaps.md GAP-01"
+      ],
+      "summary": "Tạo `app_users`, `roles` (10 vai trò), `user_roles` và `role_permissions` thay cho `auth.users` của Supabase, làm nền cho đăng nhập OIDC, kiểm quyền và maker-checker. Ma trận quyền là dữ liệu cấu hình được, không viết cứng trong mã (Q14).",
+      "acceptance": [
+        "`roles` có đúng 10 dòng R-ADM, R-QC, R-PLN, R-SLS, R-WH, R-DRV, R-APR, R-AUD, R-IT, R-MGR.",
+        "Gỡ quyền ghi `revoked_at`, không xóa dòng; `granted_by` khác `user_id`.",
+        "`app_users` không có cột mật khẩu.",
+        "Mỗi dòng `role_permissions` truy được về một ô của `permissions-matrix.md` §3 hoặc một dòng §4."
+      ],
+      "constraint": null,
+      "depends_on": ["E01-04"],
+      "subs": [
+        {
+          "id": "E03-01a",
+          "title": "app_users, roles (10 vai trò) và user_roles",
+          "role": "DB",
+          "acceptance": [
+            "`user_roles` có khóa chính `(user_id, role_code, granted_at)` và check `granted_by <> user_id`; test chèn tự gán bị từ chối.",
+            "Seed `roles` đủ 10 mã; cột `privileged` đặt true cho R-ADM, R-APR, R-IT [Suy luận, chờ Khách hàng xác nhận].",
+            "`app_users` có `id` nội bộ, `idp_subject` unique, `display_name`, `active`."
+          ],
+          "scope": 3,
+          "complexity": 2,
+          "why_scope": "Ba bảng liên quan nhau trong một nhóm danh tính và vai trò.",
+          "why_complexity": "Khuôn mẫu rõ, chỉ vài check (khóa chính ghép, tự gán) và seed theo PREMISE §3."
+        },
+        {
+          "id": "E03-01b",
+          "title": "role_permissions và danh mục mã quyền từ ma trận",
+          "role": "DB",
+          "acceptance": [
+            "Quy ước đặt tên mã quyền được viết ra và áp dụng nhất quán (gồm mã màn hoặc hành động và ký hiệu V, C, E, A).",
+            "Seed đủ mọi ô khác dấu gạch của ma trận §3 và các dòng hành động §4; `needs_approver` true cho các hành động có maker-checker.",
+            "Test đếm: số dòng seed bằng số ô và hành động có quyền trong ma trận."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một bảng kèm seed dẫn xuất từ ma trận.",
+          "why_complexity": "Phải chuyển 10 vai trò nhân 8 màn cộng 14 hành động nhạy cảm thành mã quyền, nhiều nhánh có nguồn rõ nhưng chưa có danh mục mã quyền trong spec."
+        }
+      ]
+    },
+    {
+      "id": "E03-02",
+      "title": "Đăng nhập OIDC với IdP của Khách hàng",
+      "role": "BE",
+      "specs": [
+        "adr/ADR-006-rbac-maker-checker.md (Quyết định 5)",
+        "adr/ADR-007-hosting-prototype-vs-aws-tokyo.md",
+        "architecture/architecture.md §5 (IF-IDP-01), §7 NFR-SEC-01",
+        "permissions/permissions-matrix.md §1",
+        "PREMISE.md D-07"
+      ],
+      "summary": "Thay đăng nhập email/mật khẩu của Supabase bằng OIDC (authorization code kèm PKCE) với IdP của Khách hàng, và thay middleware chặn trang/API chưa đăng nhập để dùng phiên mới. Prototype vẫn giữ email/mật khẩu; chỉ bản thật dùng OIDC.",
+      "acceptance": [
+        "Người dùng chưa đăng nhập bị chuyển tới IdP; phiên chỉ được tạo khi ID token hợp lệ (chữ ký, issuer, audience, hạn, `nonce`, `state`).",
+        "Bản thật không còn đăng nhập email/mật khẩu; trang `/login` chỉ chuyển sang IdP.",
+        "Người đăng nhập lần đầu được tạo trong `app_users` không có vai trò nào và thấy màn chưa được cấp quyền cho tới khi R-IT gán vai trò.",
+        "Người dùng `active = false` không vào được dù IdP xác thực thành công."
+      ],
+      "constraint": null,
+      "depends_on": ["E01-02", "E01-04", "E03-01"],
+      "subs": [
+        {
+          "id": "E03-02a",
+          "title": "Luồng OIDC authorization code kèm PKCE và kiểm ID token",
+          "role": "BE",
+          "acceptance": [
+            "Token sai chữ ký, sai issuer hoặc audience, hết hạn, `nonce` hoặc `state` lệch đều bị từ chối, mỗi trường hợp có test.",
+            "Issuer và client id lấy từ kho bí mật; endpoint lấy qua metadata chuẩn của OIDC.",
+            "Chạy được với một IdP OIDC thử dựng trong môi trường dev."
+          ],
+          "scope": 2,
+          "complexity": 4,
+          "why_scope": "Một dịch vụ xác thực với một tích hợp ngoài (IF-IDP-01).",
+          "why_complexity": "Đây là điểm bảo mật của NFR-SEC-01: nhiều ca biên (nonce, state, lệch đồng hồ, token hết hạn) mà sai là mở cửa cho truy cập trái phép."
+        },
+        {
+          "id": "E03-02b",
+          "title": "Ánh xạ danh tính IdP sang app_users và thay middleware",
+          "role": "BE",
+          "acceptance": [
+            "Middleware chặn mọi trang và API chưa đăng nhập như `src/middleware.ts` hiện nay nhưng kiểm phiên mới; `withUser()` giữ nguyên cách handler lấy danh tính.",
+            "Đăng nhập lần đầu tạo `app_users` với `idp_subject` unique và không có vai trò; người `active = false` bị từ chối."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một middleware và một bước ánh xạ danh tính dùng chung cho mọi trang.",
+          "why_complexity": "Phải thay đúng chỗ phụ thuộc Supabase (`update-session.ts`, `login/actions.ts`) mà không đổi hành vi bên ngoài của handler."
+        }
+      ]
+    },
+    {
+      "id": "E03-03",
+      "title": "Phiên đăng nhập và MFA cho vai trò đặc quyền",
+      "role": "BE",
+      "specs": [
+        "permissions/permissions-matrix.md §6, §7",
+        "architecture/architecture.md §7 NFR-SEC-01",
+        "adr/ADR-007-hosting-prototype-vs-aws-tokyo.md (Auth)",
+        "PREMISE.md D-07"
+      ],
+      "summary": "Quản lý phiên (hết token thì đăng nhập lại, phiên ngắn cho thiết bị dùng chung ở cửa nhập/xuất) và bắt buộc MFA khi người dùng có vai trò đặc quyền, dựa trên bảo đảm xác thực mà IdP báo trong token.",
+      "acceptance": [
+        "Hết phiên hoặc hết token thì bắt đăng nhập lại; không thao tác nào chạy với phiên đã hết hạn.",
+        "Người có ít nhất một vai trò `privileged` mà token không chứng minh MFA bị yêu cầu xác thực lại với mức bảo đảm cao hơn; không vượt qua được bằng gọi thẳng API.",
+        "Người chỉ có vai trò không đặc quyền không bị ép MFA; người có R-QC cộng R-APR bị coi là đặc quyền.",
+        "Mọi thao tác ghi trên thiết bị dùng chung gắn đúng người đang đăng nhập; request ghi không có người dùng bị từ chối."
+      ],
+      "constraint": null,
+      "depends_on": ["E03-02"],
+      "subs": [
+        {
+          "id": "E03-03a",
+          "title": "Phiên: hết hạn, đăng nhập lại và phiên ngắn cho thiết bị dùng chung",
+          "role": "BE",
+          "acceptance": [
+            "Cookie phiên an toàn; hết hạn thì chuyển về đăng nhập; thời hạn cấu hình được theo vai trò.",
+            "Vai trò R-WH có thời hạn không hoạt động ngắn hơn PC; mọi ghi audit có actor khác null."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một cơ chế phiên dùng chung cho mọi thiết bị.",
+          "why_complexity": "Có nhiều nhánh hết hạn (phiên, token, không hoạt động) và quy tắc riêng cho thiết bị dùng chung, nguồn rõ nhưng không nêu số."
+        },
+        {
+          "id": "E03-03b",
+          "title": "Bắt buộc MFA cho vai trò đặc quyền theo bảo đảm xác thực của IdP",
+          "role": "BE",
+          "acceptance": [
+            "Kiểm claim bảo đảm xác thực của token theo `roles.privileged`; thiếu MFA thì từ chối và yêu cầu xác thực lại.",
+            "Đổi vai trò trong phiên (thêm hoặc gỡ vai trò đặc quyền) có hiệu lực từ request kế tiếp; test hai vai trò R-QC và R-APR."
+          ],
+          "scope": 2,
+          "complexity": 4,
+          "why_scope": "Một bước kiểm trong luồng xác thực, gắn với bảng vai trò.",
+          "why_complexity": "Là kiểm soát bảo mật (NFR-SEC-01): sai thì vai trò đặc quyền (duyệt, quản trị) bị truy cập không có MFA; có nhiều ca biên về đổi vai trò giữa phiên."
+        }
+      ]
+    },
+    {
+      "id": "E03-04",
+      "title": "Kiểm quyền RBAC ở tầng API theo ma trận",
+      "role": "BE",
+      "specs": [
+        "adr/ADR-006-rbac-maker-checker.md (Quyết định 2, tầng một)",
+        "permissions/permissions-matrix.md §3, §4, §5 (quy tắc 7)",
+        "database/prototype-vs-design-gaps.md GAP-01",
+        "architecture/architecture.md §2 (API), §7 NFR-SEC-02"
+      ],
+      "summary": "Thêm kiểm quyền ở route handler (từ chối sớm, thông báo rõ) dựa trên `user_roles` và `role_permissions`, rồi áp lên các handler hiện có theo ma trận 10 vai trò. R-AUD chỉ đọc ở mọi nơi.",
+      "acceptance": [
+        "Quyền tính từ `user_roles` chưa thu hồi; người có nhiều vai trò được hợp quyền.",
+        "Bảng test theo ma trận: với mỗi cặp (vai trò, endpoint hiện có) kết quả cho phép hoặc từ chối khớp `permissions-matrix.md` §3 và §4.",
+        "Mọi handler ghi trả 403 cho R-AUD; phản hồi 403 không tiết lộ vai trò nào được phép.",
+        "Đổi `role_permissions` có hiệu lực không cần triển khai lại."
+      ],
+      "constraint": null,
+      "depends_on": ["E01-05", "E03-01", "E03-02"],
+      "subs": [
+        {
+          "id": "E03-04a",
+          "title": "Middleware requirePermission và nạp quyền từ dữ liệu",
+          "role": "BE",
+          "acceptance": [
+            "Hàm kiểm quyền nhận mã quyền, trả 401 khi chưa đăng nhập và 403 khi thiếu quyền.",
+            "Quyền được nạp từ `role_permissions`, có bộ nhớ đệm ngắn hạn và làm mới khi ma trận đổi."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một middleware dùng chung cùng bộ nạp quyền và bộ nhớ đệm.",
+          "why_complexity": "Nhiều quy tắc (hợp quyền nhiều vai trò, vai trò đã thu hồi, làm mới đệm) có nguồn rõ."
+        },
+        {
+          "id": "E03-04b",
+          "title": "Áp quyền lên các route handler hiện có và test theo ma trận",
+          "role": "BE",
+          "acceptance": [
+            "Chỉ R-QC gỡ cách ly và xác nhận alarm, chỉ R-PLN công bố tuyến, R-PLN chạy phân bổ, R-WH nhập hàng; các cặp còn lại theo ma trận.",
+            "Bộ test chạy từng cặp (vai trò, endpoint) và so với ma trận, không viết tay từng ca."
+          ],
+          "scope": 3,
+          "complexity": 3,
+          "why_scope": "Hai thành phần liên quan: mọi handler hiện có và bộ test sinh từ ma trận.",
+          "why_complexity": "Nhiều nhánh có nguồn rõ trên khoảng chục handler và 10 vai trò, phải đồng bộ với E03-01b."
+        }
+      ]
+    },
+    {
+      "id": "E03-05",
+      "title": "RLS theo vai trò ở CSDL",
+      "role": "DB",
+      "specs": [
+        "adr/ADR-006-rbac-maker-checker.md (Quyết định 2, tầng hai; Hệ quả)",
+        "database/data-model-target.md §6 (RLS, Chỉ thêm)",
+        "database/prototype-vs-design-gaps.md GAP-01",
+        "permissions/permissions-matrix.md §1"
+      ],
+      "summary": "Thay các policy `using (true)` bằng RLS theo vai trò, để người có kết nối CSDL hay JWT cũng không ghi được ngoài quyền (chống đường vòng khi gọi thẳng). R-AUD chỉ select; bảng chỉ-thêm không có policy sửa hay xóa.",
+      "acceptance": [
+        "Mọi bảng thuộc data-model-target §3 bật RLS; không policy nào `using (true)` trừ master đọc chung.",
+        "Kết nối không đặt người gọi thì mọi truy vấn bảng nghiệp vụ bị từ chối hoặc trả 0 dòng.",
+        "R-AUD chỉ select; bảng chỉ-thêm không có policy update hay delete với bất kỳ vai trò.",
+        "Test chạy trực tiếp ở tầng CSDL với từng vai trò, không qua API."
+      ],
+      "constraint": null,
+      "depends_on": ["E01-04", "E02-08", "E02-09", "E02-10", "E02-11", "E02-12", "E03-01"],
+      "subs": [
+        {
+          "id": "E03-05a",
+          "title": "Người gọi và vai trò trong phiên CSDL, hàm app_has_permission",
+          "role": "DB",
+          "acceptance": [
+            "Helper giao dịch đặt mã người dùng và vai trò bằng biến phạm vi giao dịch; sau commit hoặc rollback, kết nối trả pool không còn biến (test lấy lại đúng kết nối).",
+            "Hàm `app_has_permission(mã quyền)` đọc `user_roles` chưa thu hồi và `role_permissions`."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một helper giao dịch cộng một hàm CSDL dùng chung.",
+          "why_complexity": "Rò biến phiên giữa các request dùng chung kết nối là lỗi bảo mật; có vài nhánh nhưng kỹ thuật chuẩn."
+        },
+        {
+          "id": "E03-05b",
+          "title": "Policy RLS theo ba mẫu cho toàn bộ bảng đích và test bảng nhân vai trò",
+          "role": "DB",
+          "acceptance": [
+            "Ba mẫu policy (đọc theo quyền, ghi theo quyền, chỉ-thêm) được sinh từ danh sách bảng; mỗi bảng khai báo mẫu của nó.",
+            "Test chạy mỗi bảng nhân mỗi vai trò nhân select, insert, update, delete và so với kỳ vọng từ ma trận."
+          ],
+          "scope": 3,
+          "complexity": 3,
+          "why_scope": "Ba mẫu policy và một bộ sinh áp lên danh sách bảng đích, cùng bộ test bảng nhân vai trò.",
+          "why_complexity": "Nhiều quy tắc có nguồn rõ trên khoảng 39 bảng, phải khớp với API (E03-04) vì lệch hai tầng là nguồn lỗi (ADR-006)."
+        }
+      ]
+    },
+    {
+      "id": "E03-06",
+      "title": "Yêu cầu duyệt chung approval_requests và dịch vụ maker-checker",
+      "role": "BE",
+      "specs": [
+        "database/data-model-target.md §4.4 (approval_requests), §6 (Maker-checker)",
+        "permissions/permissions-matrix.md §4, §5",
+        "adr/ADR-006-rbac-maker-checker.md (Quyết định 3)",
+        "rules/business-rules.md §7 (BR-MC-01, BR-MC-02, BR-HA-01)"
+      ],
+      "summary": "Tạo `approval_requests` và một dịch vụ đề xuất, duyệt, từ chối dùng chung cho các hành động cần maker-checker: 廃棄 lô (SCRAP), gỡ cách ly lô thuộc sai lệch mức cao (RELEASE_HIGH) và cờ 延長条件 của tuyến (EXTENSION_FLAG). Phần thực thi cụ thể do E05, E07, E08 cắm vào.",
+      "acceptance": [
+        "`check (decided_by is null or decided_by <> requested_by)` và `PENDING` khi và chỉ khi `decided_by` null, kiểm ở CSDL.",
+        "Đề xuất tạo dòng PENDING; đối tượng giữ nguyên trạng thái cũ cho tới khi APPROVED.",
+        "Người duyệt khác người đề xuất theo `user_id`, kể cả khi một người giữ cả hai vai trò; người duyệt phải có quyền duyệt hành động đó.",
+        "Khi APPROVED, hành động nghiệp vụ, dòng chỉ-thêm tương ứng và `audit_events` ghi trong một giao dịch; một bước lỗi thì không bước nào được ghi và yêu cầu vẫn PENDING."
+      ],
+      "constraint": null,
+      "depends_on": ["E01-04", "E02-07", "E02-12", "E03-01", "E03-04"],
+      "subs": [
+        {
+          "id": "E03-06a",
+          "title": "Bảng approval_requests và khóa ngoài từ lot_status_events",
+          "role": "DB",
+          "acceptance": [
+            "Bảng có `entity_type`, `entity_id`, `action` (SCRAP, RELEASE_HIGH, EXTENSION_FLAG), `payload`, `reason`, `status`, người đề xuất và người duyệt cùng thời điểm; hai check maker-checker và PENDING.",
+            "Thêm khóa ngoài `lot_status_events.approval_request_id` trỏ bảng này."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một bảng kèm migration và test check.",
+          "why_complexity": "Hai ràng buộc ép ở CSDL (người duyệt khác đề xuất, PENDING khớp `decided_by`) và khóa ngoài với bảng của E02."
+        },
+        {
+          "id": "E03-06b",
+          "title": "Dịch vụ đề xuất, duyệt, từ chối và registry hành động",
+          "role": "BE",
+          "acceptance": [
+            "Duyệt chạy trong một giao dịch ghi hành động, dòng chỉ-thêm và audit; lỗi giữa chừng thì rollback toàn bộ, yêu cầu vẫn PENDING.",
+            "Test: một người R-QC cộng R-APR duyệt đề xuất của chính mình bị từ chối; hai người duyệt cùng lúc chỉ một người thành công; người duyệt không sửa được nội dung, muốn sửa thì từ chối để người đề xuất tạo lại.",
+            "Hành động đăng ký qua một registry; ba hành động SCRAP, RELEASE_HIGH, EXTENSION_FLAG khai báo vai trò được duyệt lấy từ `role_permissions`."
+          ],
+          "scope": 2,
+          "complexity": 4,
+          "why_scope": "Một dịch vụ kèm bộ test, được ba epic nghiệp vụ dùng lại.",
+          "why_complexity": "Phê duyệt kèm giao dịch và đồng thời: nhiều ca biên (hai vai trò một người, hai người duyệt cùng lúc, lỗi giữa chừng) mà sai là phá D-06."
+        }
+      ]
+    },
+    {
+      "id": "E03-07",
+      "title": "Luồng duyệt đổi master: API và màn SCR-01-08",
+      "role": "BE",
+      "specs": [
+        "database/data-model-target.md §4.2 (master_change_requests)",
+        "permissions/permissions-matrix.md §4 (Duyệt đổi master), §5",
+        "adr/ADR-003-versioned-thresholds-as-data.md (Quyết định)",
+        "adr/ADR-006-rbac-maker-checker.md (Quyết định 3a)"
+      ],
+      "summary": "Dựng API và màn duyệt đổi master: người đề xuất tạo phiếu, người duyệt (R-APR) duyệt hoặc từ chối, phiếu ACTIVE sinh version mới của ngưỡng nhiệt, quy tắc giờ lái hoặc hợp đồng. Giao dịch cũ giữ version cũ.",
+      "acceptance": [
+        "API tạo phiếu (R-ADM hoặc vai trò chủ miền: R-SLS hợp đồng, R-QC ngưỡng nhiệt, R-PLN bộ giờ lái), chuyển IN_REVIEW, duyệt, từ chối, ngừng (RETIRED).",
+        "Duyệt phiếu thành ACTIVE tạo dòng version mới đúng `payload_after`, cùng giao dịch với đổi trạng thái phiếu và ghi audit; phiếu làm chồng hiệu lực ngưỡng nhiệt bị từ chối với lỗi rõ.",
+        "Người đề xuất tự duyệt bị từ chối cả ở API lẫn CSDL; người duyệt không sửa `payload_after`.",
+        "Màn SCR-01-08 hiển thị giá trị trước và sau, nút duyệt và từ chối chỉ hiện với R-APR và bị khóa khi người xem là người đề xuất."
+      ],
+      "constraint": null,
+      "depends_on": ["E02-02", "E02-03", "E02-04", "E02-06", "E03-04"],
+      "subs": [
+        {
+          "id": "E03-07a",
+          "title": "API vòng đời phiếu đổi master và áp dụng version",
+          "role": "BE",
+          "acceptance": [
+            "Chuyển trạng thái chỉ theo vòng đời hợp lệ; duyệt ACTIVE ghi version mới vào `temp_policy_versions`, `driver_rule_versions` hoặc `agreement_versions`.",
+            "Với SKU, khách, vị trí, NCC, duyệt cập nhật bản ghi master ngay trong giao dịch duyệt và lưu giá trị trước, sau trong phiếu."
+          ],
+          "scope": 3,
+          "complexity": 3,
+          "why_scope": "Ba bảng version cộng bốn loại master khác nhau trong cùng một luồng.",
+          "why_complexity": "Nhiều nhánh theo loại thực thể có nguồn rõ; phần phê duyệt lõi đã làm ở E02-02 và trigger."
+        },
+        {
+          "id": "E03-07b",
+          "title": "Màn SCR-01-08 duyệt đổi master",
+          "role": "FE",
+          "acceptance": [
+            "Danh sách phiếu theo trạng thái; chi tiết phiếu hiển thị giá trị trước, sau và lý do.",
+            "Nút duyệt và từ chối chỉ hiện với R-APR, bị khóa khi người xem là người đề xuất; nhãn giao diện tiếng Nhật."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một màn kèm danh sách và chi tiết phiếu.",
+          "why_complexity": "Nhiều nhánh hiển thị theo vai trò và theo trạng thái phiếu, màn chưa có screen spec chi tiết."
+        }
+      ]
+    },
+    {
+      "id": "E03-08",
+      "title": "Quản lý người dùng và gán vai trò (SCR-11-01)",
+      "role": "BE",
+      "specs": [
+        "permissions/permissions-matrix.md §4 (Quản lý người dùng/vai trò), §7",
+        "database/data-model-target.md §4.1 (user_roles)",
+        "adr/ADR-006-rbac-maker-checker.md"
+      ],
+      "summary": "Cho R-IT xem danh sách người dùng, kích hoạt hoặc vô hiệu hóa, gán và thu hồi vai trò. Thu hồi ghi `revoked_at`, không xóa dòng; mọi thay đổi vào audit.",
+      "acceptance": [
+        "R-IT gán và thu hồi vai trò; thu hồi ghi `revoked_at`; không ai gán vai trò cho chính mình.",
+        "Mọi thay đổi ghi `audit_events` kèm người làm, vai trò, thời điểm, giá trị trước và sau.",
+        "Thao tác chỉ chạy khi phiên đã xác thực MFA (R-IT là vai trò đặc quyền); người không có quyền không thấy màn."
+      ],
+      "scope": 3,
+      "complexity": 2,
+      "why_scope": "Một lát cắt nhỏ gồm màn, API và bảng `user_roles` đã có.",
+      "why_complexity": "Có vài validation (tự gán, thu hồi, MFA) và khuôn mẫu CRUD rõ.",
+      "constraint": null,
+      "depends_on": ["E03-03", "E03-04"]
+    },
+    {
+      "id": "E03-09",
+      "title": "Menu và điều hướng theo vai trò (SCR-00-02)",
+      "role": "FE",
+      "specs": [
+        "permissions/permissions-matrix.md §1 (Menu), §3",
+        "adr/ADR-006-rbac-maker-checker.md (Phương án đã bỏ: kiểm quyền chỉ ở UI)"
+      ],
+      "summary": "Thay menu 'mọi người thấy cả 9 mục' của prototype bằng menu theo vai trò. Ẩn mục chỉ là tiện lợi; quyền thật vẫn do API và CSDL kiểm.",
+      "acceptance": [
+        "Menu chỉ hiện mục mà vai trò của người dùng có ít nhất quyền xem (V) theo ma trận; người nhiều vai trò thấy hợp các mục.",
+        "Vào thẳng đường dẫn của mục bị ẩn hiện trang không có quyền (403), không hiển thị dữ liệu.",
+        "Bộ test kiểm menu của từng vai trò khớp ma trận §3."
+      ],
+      "scope": 2,
+      "complexity": 2,
+      "why_scope": "Một thành phần giao diện (menu và bảo vệ route) trên trang khung.",
+      "why_complexity": "Có vài nhánh đơn giản (hợp quyền nhiều vai trò, truy cập trực tiếp).",
+      "constraint": null,
+      "depends_on": ["E03-04"]
+    }
+  ],
+  "not_covered": [
+    {
+      "spec": "adr/ADR-006-rbac-maker-checker.md (Hệ quả: R-DRV chỉ thấy tuyến của mình); permissions/permissions-matrix.md §6 (xác thực managed device cho tài xế)",
+      "reason": "Các màn tài xế (SCR-06-x, SCR-07-04, SCR-07-05) chưa có thiết kế chi tiết, nên chưa có ràng buộc dữ liệu theo tài xế để dựng."
+    },
+    {
+      "spec": "permissions/permissions-matrix.md §4 (Duyệt chênh lệch số lượng nhập, Duyệt chênh lệch kiểm kê, Duyệt thông báo thu hồi, Đóng case sai lệch)",
+      "reason": "Các màn SCR-02-03, SCR-03-05, SCR-09-03 chưa có thiết kế chi tiết. Dịch vụ ở E03-06 mở cho thêm hành động mới qua registry; thêm khi có thiết kế. Đóng case sai lệch (SCR-08-03) thuộc E07."
+    },
+    {
+      "spec": "permissions/permissions-matrix.md §4 (Duyệt phân bổ lại sau chốt đơn, Bút toán đảo lịch sử giao)",
+      "reason": "Hai hành động này có bảng riêng ở E02-08 kèm check maker-checker; luồng nghiệp vụ và màn thuộc E06."
+    },
+    {
+      "spec": "permissions/permissions-matrix.md §7 (Phân quyền cấu hình được, Q14)",
+      "reason": "Cơ chế cấu hình ma trận đã có ở dữ liệu `role_permissions` (E03-01b, E03-04a); không có màn chỉnh ma trận trong spec."
+    }
+  ],
+  "spec_gaps": [
+    {
+      "spec": "database/data-model-target.md §4.1 (app_users.id và idp_subject)",
+      "gap": "Spec ghi `id uuid` là sub của IdP đồng thời có cột `idp_subject` riêng; hai điều này mâu thuẫn vì sub của IdP thường không phải uuid.",
+      "handling": "giả định",
+      "note": "`app_users.id` là uuid nội bộ do hệ thống sinh, `idp_subject` là text unique lưu sub của IdP; mọi khóa ngoài 'ai làm' trỏ vào `id`."
+    },
+    {
+      "spec": "database/data-model-target.md §4.1 (role_permissions.permission_code)",
+      "gap": "Danh mục mã quyền chưa được định nghĩa trong permissions-matrix.",
+      "handling": "giả định",
+      "note": "E03-01b chốt quy ước đặt tên và seed từ ma trận §3 và §4; BA xem lại danh mục trước khi E03-04b dùng."
+    },
+    {
+      "spec": "adr/ADR-006-rbac-maker-checker.md (Quyết định 5)",
+      "gap": "Vai trò ánh xạ từ nhóm của IdP hay từ bảng người dùng nội bộ chưa chốt.",
+      "handling": "giả định",
+      "note": "Bảng nội bộ `user_roles` là nguồn sự thật; IdP chỉ xác thực danh tính (không đọc nhóm IdP). Phù hợp yêu cầu audit 'ai có quyền gì lúc nào' của ADR-006."
+    },
+    {
+      "spec": "permissions/permissions-matrix.md §7 (MFA)",
+      "gap": "Danh sách vai trò đặc quyền chỉ là đề xuất R-ADM, R-APR, R-IT [Suy luận]; spec cũng không nói MFA do IdP hay hệ thống thực hiện.",
+      "handling": "giả định",
+      "note": "`privileged` seed true cho R-ADM, R-APR, R-IT, đổi được bằng dữ liệu; MFA do IdP thực hiện, hệ thống chỉ kiểm claim bảo đảm xác thực trong token (E03-03b)."
+    },
+    {
+      "spec": "permissions/permissions-matrix.md §6, §7 (phiên ngắn trên thiết bị dùng chung)",
+      "gap": "Không nêu thời hạn phiên cho từng loại thiết bị.",
+      "handling": "giả định",
+      "note": "Thời hạn không hoạt động cấu hình được; mặc định đề xuất 30 phút cho R-WH ở thiết bị dùng chung và 8 giờ cho PC, chờ Khách hàng xác nhận."
+    },
+    {
+      "spec": "permissions/permissions-matrix.md §4 (dòng Gỡ cách ly) so với database/data-model-target.md §4.4 (approval_requests)",
+      "gap": "Ma trận ghi R-MGR duyệt gỡ cách ly lô sai lệch mức cao, còn data-model-target ghi vai trò duyệt của `approval_requests` là R-APR.",
+      "handling": "giả định",
+      "note": "Lấy permissions-matrix làm nguồn: RELEASE_HIGH do R-MGR duyệt, SCRAP do R-APR duyệt. Vai trò được duyệt lấy từ `role_permissions` theo từng hành động nên đổi được bằng dữ liệu (E03-06b)."
+    },
+    {
+      "spec": "permissions/permissions-matrix.md §8 (mục 1: Trưởng kho, Quản lý tồn có là vai trò riêng không)",
+      "gap": "Chưa rõ có tách vai trò khỏi R-MGR hay không.",
+      "handling": "để mở",
+      "note": "Dựng với 10 vai trò hiện tại; vì vai trò và quyền là dữ liệu, thêm vai trò mới không phải đổi mã, chỉ thêm seed và cập nhật ma trận."
+    },
+    {
+      "spec": "permissions/permissions-matrix.md §4 (SCR-01-08, SCR-11-01); §1 (SCR-00-02)",
+      "gap": "Ba màn này chỉ có mô tả ở mức LAB-1, không có screen spec chi tiết hay wireframe.",
+      "handling": "giả định",
+      "note": "Dựng theo mô tả trong ma trận: SCR-01-08 có danh sách phiếu, chi tiết trước/sau, duyệt/từ chối; SCR-11-01 có gán và thu hồi vai trò; SCR-00-02 là menu theo vai trò. Bố cục chi tiết chốt cùng Khách hàng khi review."
+    },
+    {
+      "spec": "database/data-model-target.md §4.2 (master_change_requests.entity_type: SKU, CUSTOMER, LOCATION, SUPPLIER)",
+      "gap": "Bốn loại master này không có bảng version, nhưng spec vẫn cho đi qua phiếu duyệt.",
+      "handling": "giả định",
+      "note": "Sau khi duyệt, cập nhật trực tiếp bản ghi master và lưu `payload_before`, `payload_after` trong phiếu làm lịch sử (E03-07a)."
+    }
+  ]
+}

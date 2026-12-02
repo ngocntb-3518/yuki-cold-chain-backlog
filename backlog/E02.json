@@ -1,0 +1,601 @@
+{
+  "epic": {
+    "id": "E02",
+    "title": "Dữ liệu và master có version",
+    "goal": "Dựng mô hình dữ liệu đích 39 bảng trên PostgreSQL theo nhóm hợp lý, trong đó ngưỡng 3 dải nhiệt, quy tắc giờ lái xe tải 2024 và hợp đồng là dữ liệu có version qua phiếu đổi master; lịch sử chỉ thêm, sửa bằng bút toán đảo; audit và idempotency có chỗ ghi.",
+    "specs": [
+      "database/data-model-target.md §1 đến §6",
+      "database/data-model-as-built.md",
+      "database/prototype-vs-design-gaps.md GAP-03, GAP-04, GAP-18, GAP-19",
+      "adr/ADR-003-versioned-thresholds-as-data.md",
+      "adr/ADR-005-append-only-history-reversal-entries.md",
+      "PREMISE.md D-03, D-05, §4"
+    ],
+    "constraint": null
+  },
+  "issues": [
+    {
+      "id": "E02-01",
+      "title": "Master nền: zones, locations, loggers, suppliers và SKU gắn zone",
+      "role": "DB",
+      "specs": [
+        "database/data-model-target.md §4.2 (zones), §4.3, §5 (skus)",
+        "database/prototype-vs-design-gaps.md GAP-19, GAP-21",
+        "rules/business-rules.md BR-TP-02, BR-TP-04"
+      ],
+      "summary": "Thêm các bảng master thay chuỗi viết cứng trong mã: `zones`, `locations`, `loggers`, `suppliers`, và gắn `skus.zone` vào `zones` bằng khóa ngoài. Chuyển các hằng của prototype (danh sách vị trí, map logger sang zone) thành dòng dữ liệu.",
+      "acceptance": [
+        "`zones` có đúng ba mã AMBIENT, CHILLED, FROZEN; `skus.zone` là khóa ngoài tới `zones`.",
+        "`locations` có `zone`, `kind` (NORMAL hoặc QUARANTINE), `capacity`, `closed`; chỉ CHILLED và FROZEN có vị trí QUARANTINE vật lý, AMBIENT cách ly tại chỗ bằng trạng thái [Giả định Q15].",
+        "`loggers` có `zone` và `device_tz`; `suppliers` có `code`, `name`, `active`.",
+        "Mỗi hằng đang viết cứng trong mã (mảng vị trí ở trang nhập hàng, `LOGGER_ZONE`, vị trí cách ly C-Q-01 và F-Q-01) có dòng tương ứng trong bảng để epic nghiệp vụ chuyển sang đọc bảng."
+      ],
+      "scope": 3,
+      "complexity": 2,
+      "why_scope": "Một nhóm năm bảng master liên quan nhau (zones, locations, loggers, suppliers, skus) với khóa ngoài chung.",
+      "why_complexity": "Khuôn mẫu CRUD rõ, chỉ có khóa ngoài, check kiểu vị trí và dữ liệu khởi tạo lấy từ các hằng đã có.",
+      "constraint": null,
+      "depends_on": ["E01-04"]
+    },
+    {
+      "id": "E02-02",
+      "title": "Phiếu đổi master (master_change_requests) và máy trạng thái vòng đời",
+      "role": "DB",
+      "specs": [
+        "database/data-model-target.md §1 P2, §4.2 (master_change_requests), §6 (Maker-checker)",
+        "adr/ADR-003-versioned-thresholds-as-data.md (Quyết định)",
+        "permissions/permissions-matrix.md §4 (Duyệt đổi master), §5"
+      ],
+      "summary": "Tạo bảng `master_change_requests` làm cửa duy nhất để đổi master có version, với vòng đời CREATED, IN_REVIEW, ACTIVE, REJECTED, RETIRED và ràng buộc người đề xuất khác người duyệt ngay ở CSDL.",
+      "acceptance": [
+        "`check (approved_by is null or approved_by <> proposed_by)` có thật: chèn phiếu tự duyệt bị CSDL từ chối (có test).",
+        "Trạng thái chỉ đi CREATED, IN_REVIEW, rồi ACTIVE hoặc REJECTED, và ACTIVE sang RETIRED; trigger từ chối các bước khác (ví dụ CREATED thẳng sang ACTIVE).",
+        "`entity_type` nhận TEMP_POLICY, DRIVER_RULE, AGREEMENT, SKU, CUSTOMER, LOCATION, SUPPLIER; phiếu lưu `payload_before`, `payload_after`, `reason`, `effective_from`."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một bảng kèm migration, trigger trạng thái và test.",
+      "why_complexity": "Máy trạng thái và ràng buộc maker-checker phải ép ở CSDL (D-06) thay vì UI, có vài nhánh chuyển trạng thái cần chặn.",
+      "constraint": null,
+      "depends_on": ["E01-04", "E03-01"]
+    },
+    {
+      "id": "E02-03",
+      "title": "Version ngưỡng 3 dải nhiệt: temp_policy_versions và hàm chọn version hiệu lực",
+      "role": "DB",
+      "specs": [
+        "adr/ADR-003-versioned-thresholds-as-data.md",
+        "database/data-model-target.md §4.2 (zones, temp_policy_versions)",
+        "database/prototype-vs-design-gaps.md GAP-03, GAP-20",
+        "rules/business-rules.md §3 (BR-TP-01), §8.3 (TC-TP-01)",
+        "PREMISE.md §4 (Ngưỡng 3 dải nhiệt)"
+      ],
+      "summary": "Thay `zone_policies` (khóa chính theo zone, một dòng mỗi dải) bằng `temp_policy_versions` có ngày hiệu lực, để nạp được version tương lai và đánh giá theo version hiệu lực tại thời điểm đo. Seed đúng ba dải của version `YUKI-TEMP-2026.04`.",
+      "acceptance": [
+        "Ba dải seed khớp PREMISE §4: AMBIENT 15,0 đến 25,0 ℃; CHILLED 0,0 đến 5,0 ℃; FROZEN không quá −18,0 ℃; hiệu lực từ 2026-04-01.",
+        "Chèn hai version chồng khoảng hiệu lực trong cùng zone bị CSDL từ chối; chèn version có `effective_from` ở tương lai được chấp nhận.",
+        "Hàm chọn version trả đúng version theo (zone, thời điểm) cùng khóa của nó để lưu vào `inspections.temp_policy_id` và `temp_alarms.temp_policy_id`.",
+        "Không còn đường đọc ngưỡng kiểu `.eq(zone).single()` trên bảng một-dòng-mỗi-dải; `zone_policies` ngưng dùng."
+      ],
+      "constraint": "ngưỡng 3 dải nhiệt có version",
+      "depends_on": ["E02-02"],
+      "subs": [
+        {
+          "id": "E02-03a",
+          "title": "Bảng temp_policy_versions, ràng buộc không chồng hiệu lực và seed",
+          "role": "DB",
+          "acceptance": [
+            "`unique (zone, policy_version)` và exclusion constraint chống chồng khoảng `[effective_from, effective_to)` trong cùng zone; test chèn chồng bị từ chối.",
+            "`min_c` và `max_c` cho phép null một đầu (FROZEN không có cận dưới); `change_request_id` trỏ `master_change_requests`.",
+            "Seed ba dòng ACTIVE của `YUKI-TEMP-2026.04`; `zone_policies` được thay trong cùng migration, dữ liệu cũ không mất."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một bảng kèm migration, ràng buộc và seed.",
+          "why_complexity": "Exclusion constraint chống chồng hiệu lực là [Suy luận] của spec và phải thay một bảng đang có dữ liệu mà không làm mất ngưỡng đang dùng."
+        },
+        {
+          "id": "E02-03b",
+          "title": "Hàm chọn version nhiệt hiệu lực theo zone và thời điểm",
+          "role": "BE",
+          "acceptance": [
+            "Chọn dòng ACTIVE có `effective_from` không sau thời điểm và `effective_to` còn lại hoặc để trống; test: đúng 2026-04-01 00:00 JST chọn được, 1 giây trước thì không.",
+            "Version tương lai không được chọn trước ngày hiệu lực; hai version nối tiếp thì mỗi thời điểm chọn đúng một bên.",
+            "Không có version hiệu lực thì trả lỗi có mã rõ, không rơi về mặc định."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một hàm truy vấn kèm bộ test, được hai luồng nhập hàng và nhập logger dùng chung.",
+          "why_complexity": "Nhiều nhánh có nguồn rõ (version tương lai, nối tiếp, không có bản hiệu lực); GAP-20 cho thấy lấy chính sách theo 'hiện tại' thay vì lúc đo là lỗi đã gặp."
+        }
+      ]
+    },
+    {
+      "id": "E02-04",
+      "title": "Bảng version quy tắc giờ lái xe tải 2024 (driver_rule_versions)",
+      "role": "DB",
+      "specs": [
+        "adr/ADR-003-versioned-thresholds-as-data.md",
+        "database/data-model-target.md §4.2 (driver_rule_versions)",
+        "database/prototype-vs-design-gaps.md GAP-04, GAP-06",
+        "rules/business-rules.md §4 (BR-DH-01, 02, 04, 07, 08, 10 đến 13), §6",
+        "PREMISE.md §4 (Giờ lái xe tải)"
+      ],
+      "summary": "Tạo bảng version quy tắc giờ lái thay hằng số `LIMITS` trong `driver-hours-rules.ts`, tách nhóm giờ ràng buộc (`restraint_*`) khỏi giờ làm thêm (`overtime_year_min`) theo F01-07, kèm bộ giá trị theo 改善基準告示 áp dụng từ 04/2024.",
+      "acceptance": [
+        "Giá trị seed, tính bằng phút: ràng buộc ngày 780, tối đa 900; lái liên tục 240, kéo dài 270; nghỉ giữa ca mục tiêu 660, tối thiểu 540; tháng 17.040, tháng ngoại lệ 18.600, tối đa 6 tháng ngoại lệ mỗi năm; năm 198.000, năm ngoại lệ 204.000; làm thêm năm 57.600. Mỗi số khớp PREMISE §4.",
+        "`unique (rule_version)`; có `effective_from`, `status` theo vòng đời của `master_change_requests`; chỉ dòng ACTIVE được dùng.",
+        "Check ở CSDL: giá trị kéo dài không nhỏ hơn giá trị thường (900 so với 780, 270 so với 240, 18.600 so với 17.040, 204.000 so với 198.000) và nghỉ tối thiểu không lớn hơn nghỉ mục tiêu.",
+        "`overtime_year_min` là cột riêng, không dùng chung nhóm `restraint_*`."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một bảng kèm migration và seed.",
+      "why_complexity": "Hơn mười tham số phải khớp từng số với PREMISE §4 và tách đúng giờ ràng buộc khỏi giờ làm thêm; nguồn rõ nên không cao hơn 3.",
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": ["E02-02"]
+    },
+    {
+      "id": "E02-05",
+      "title": "Tham số luật gián đoạn lái liên tục và trung bình 2 ngày, 2 tuần",
+      "role": "DB",
+      "specs": [
+        "rules/business-rules.md §4.1 (BR-DH-04, 05, 06), BR-DH-09, BR-DH-16, §6",
+        "database/data-model-target.md §4.2 (driver_rule_versions)",
+        "database/prototype-vs-design-gaps.md GAP-05, GAP-06",
+        "PREMISE.md §4 (Ngắt lái liên tục, Giờ lái trung bình)"
+      ],
+      "summary": "Bổ sung vào `driver_rule_versions` các tham số của luật gián đoạn lái liên tục (mỗi lần từ 10′, tổng từ 30′, tối đa 2 lần ngắn liên tiếp, ngưỡng gần như 10′) và của trung bình 2 ngày, 2 tuần, kèm bộ đọc có kiểu cho hàm thuần `checkRoute`. Thuật toán tính nằm ở E08.",
+      "acceptance": [
+        "Có đủ cột với giá trị seed: `break_each_min` 10, `break_total_min` 30, `break_short_max_consecutive` 2, `break_near_min` 9, `drive_avg2day_min` 540, `drive_avg2week_per_week_min` 2640.",
+        "Bộ đọc trả một đối tượng có kiểu `DriverRuleParams` chứa toàn bộ tham số của E02-04 và E02-05, cho đúng version hiệu lực; hàm thuần không đọc CSDL (architecture §8).",
+        "Check ở CSDL chặn giá trị phi lý (`break_near_min` lớn hơn `break_each_min`, tổng nhỏ hơn mỗi lần, số lần ngắn nhỏ hơn 1)."
+      ],
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": ["E02-04"],
+      "subs": [
+        {
+          "id": "E02-05a",
+          "title": "Cột tham số luật gián đoạn lái liên tục và check",
+          "role": "DB",
+          "acceptance": [
+            "Migration thêm `break_each_min`, `break_total_min`, `break_short_max_consecutive`, `break_near_min` với giá trị seed 10, 30, 2, 9.",
+            "Check kiểm quan hệ giữa các cột; test chèn giá trị sai bị từ chối."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một nhóm cột thêm vào một bảng kèm migration và test.",
+          "why_complexity": "Giá trị có nguồn (PREMISE §4) nhưng `break_near_min` là suy luận và chưa có trong data-model-target, phải thêm và giữ khớp với business-rules §4.1."
+        },
+        {
+          "id": "E02-05b",
+          "title": "Cột trung bình 2 ngày, 2 tuần và bộ đọc DriverRuleParams",
+          "role": "BE",
+          "acceptance": [
+            "Migration thêm `drive_avg2day_min` 540 và `drive_avg2week_per_week_min` 2640 (44 giờ mỗi tuần).",
+            "Test bộ đọc: chọn đúng version theo ngày áp dụng của tuyến, trả đủ mọi tham số, báo lỗi rõ khi không có version hiệu lực."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Hai cột cộng một bộ đọc có kiểu và test.",
+          "why_complexity": "Giá trị rõ, chỉ vài check đơn giản; cách tính cửa sổ 14 ngày là phần của E08."
+        }
+      ]
+    },
+    {
+      "id": "E02-06",
+      "title": "agreement_versions: hợp đồng có version thay bảng agreements",
+      "role": "DB",
+      "specs": [
+        "database/data-model-target.md §4.2 (agreement_versions), §3",
+        "database/prototype-vs-design-gaps.md GAP-18",
+        "rules/business-rules.md §2 (BR-WN-04)"
+      ],
+      "summary": "Thay `agreements` (sửa tại chỗ, ai có quyền update đổi được `window_rule`) bằng `agreement_versions`, mỗi lần đổi qua phiếu duyệt sinh một version mới và bản cũ giữ nguyên để phân bổ ghi lại version đã dùng.",
+      "acceptance": [
+        "`unique (agreement_id, version_no)`; có `valid_from`, `valid_to`, `status`, `change_request_id`; `window_rule` null nghĩa là phải business review (F04-06), không có giá trị mặc định.",
+        "Dữ liệu `agreements` của prototype chuyển thành `version_no = 1`, ACTIVE, không mất `window_rule` và `delivery_term`; bảng cũ không còn cấp UPDATE.",
+        "Truy vấn version hiệu lực theo (khách, SKU, ngày) trả đúng một dòng; test với hai version nối tiếp."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một bảng thay thế kèm migration dữ liệu cũ.",
+      "why_complexity": "Phải chuyển dữ liệu đang dùng mà không làm đổi kết quả phân bổ, có ràng buộc unique và chọn version theo ngày.",
+      "constraint": null,
+      "depends_on": ["E01-04", "E02-02"]
+    },
+    {
+      "id": "E02-07",
+      "title": "Sổ lịch sử bất biến: trạng thái lô, ảnh kiểm nhập, chặn UPDATE/DELETE",
+      "role": "DB",
+      "specs": [
+        "adr/ADR-005-append-only-history-reversal-entries.md",
+        "database/data-model-target.md §4.4 (lot_status_events, inspection_photos), §6 (Chỉ thêm)",
+        "database/prototype-vs-design-gaps.md GAP-17"
+      ],
+      "summary": "Thêm `lot_status_events` (lịch sử chuyển trạng thái lô, nguồn sự thật của số lượng hủy) và `inspection_photos`, đồng thời dựng một hàm bảo vệ chuẩn chặn UPDATE và DELETE cho mọi bảng chỉ-thêm bằng trigger, thay cho cách chỉ dựa vào quyền của prototype.",
+      "acceptance": [
+        "`lot_status_events` có `from_status`, `to_status`, `rationale`, `qty_delta`, `actor`, `approved_by`, `approval_request_id`; mọi dòng chỉ thêm.",
+        "`inspection_photos` lưu `object_key`, `sha256` 64 ký tự, `byte_size` không quá 5 MB, `captured_at`; ràng buộc kiểm ở CSDL.",
+        "Trigger chuẩn từ chối UPDATE và DELETE kể cả với chủ bảng thường; test trên `inspections`, `allocations`, `delivery_history`, `audit_events`, `lot_status_events` đều bị từ chối.",
+        "Các migration tạo bảng chỉ-thêm sau này gọi cùng hàm bảo vệ này."
+      ],
+      "constraint": null,
+      "depends_on": ["E01-04", "E03-01"],
+      "subs": [
+        {
+          "id": "E02-07a",
+          "title": "Bảng lot_status_events và inspection_photos",
+          "role": "DB",
+          "acceptance": [
+            "Hai bảng có khóa ngoài tới `lots`, `inspections` và `app_users`; khóa ngoài `approval_request_id` được thêm ở E03-06a sau khi bảng đích tồn tại.",
+            "Check `byte_size` không quá 5 MB và `sha256` đúng 64 ký tự hex."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Hai bảng đơn giản kèm migration.",
+          "why_complexity": "Chỉ có khóa ngoài và vài check, khuôn mẫu rõ."
+        },
+        {
+          "id": "E02-07b",
+          "title": "Hàm bảo vệ chỉ-thêm bằng trigger và áp cho bảng đang có",
+          "role": "DB",
+          "acceptance": [
+            "Một hàm tạo trigger dùng chung; gọi cho `inspections`, `allocations`, `delivery_history`, `audit_events`, `lot_status_events`, `inspection_photos`.",
+            "Test: UPDATE và DELETE bằng cả vai trò ứng dụng lẫn chủ bảng thường đều bị từ chối; INSERT vẫn chạy."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một cơ chế dùng chung áp lên sáu bảng.",
+          "why_complexity": "ADR-005 chỉ gợi ý trigger hoặc chuỗi hash [Suy luận]; phải bảo đảm không chặn nhầm luồng đảo hợp lệ và không bị đường vòng qua chủ bảng."
+        }
+      ]
+    },
+    {
+      "id": "E02-08",
+      "title": "Bút toán đảo cho phân bổ và lịch sử giao, kèm view loại dòng đã đảo",
+      "role": "DB",
+      "specs": [
+        "adr/ADR-005-append-only-history-reversal-entries.md",
+        "database/data-model-target.md §4.4 (allocation_reversals, delivery_history_reversals)",
+        "database/prototype-vs-design-gaps.md GAP-07, GAP-15",
+        "rules/business-rules.md BR-AL-06, BR-AH-01"
+      ],
+      "summary": "Thêm `allocation_reversals` và `delivery_history_reversals` (mỗi dòng lịch sử giao chỉ đảo tối đa một lần) và view lịch sử giao hiệu lực loại các dòng đã đảo, làm nguồn cho kiểm 日付逆転.",
+      "acceptance": [
+        "`check (approved_by <> requested_by)` ở cả hai bảng; `delivery_history_reversals.history_id` unique.",
+        "View lịch sử giao hiệu lực không chứa dòng đã đảo; test: khách đã nhận hạn 2026-09-20, dòng đó bị đảo thì lần nhận gần nhất lấy dòng trước đó.",
+        "Cả hai bảng gọi hàm bảo vệ chỉ-thêm của E02-07."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Hai bảng kèm một view, cùng migration.",
+      "why_complexity": "View loại dòng đã đảo quyết định kết quả 日付逆転 nên sai là giao sai hạn; có ràng buộc unique và maker-checker ở CSDL.",
+      "constraint": "消費期限/賞味期限 và 日付逆転",
+      "depends_on": ["E02-07", "E03-01"]
+    },
+    {
+      "id": "E02-09",
+      "title": "Bảng nhập logger, sai lệch HACCP và thu hồi",
+      "role": "DB",
+      "specs": [
+        "database/data-model-target.md §4.5, §4.6, §5 (temp_alarms)",
+        "database/prototype-vs-design-gaps.md GAP-08, GAP-09, GAP-20",
+        "adr/ADR-008-logger-csv-import-hash-dedup.md"
+      ],
+      "summary": "Thêm các bảng cho luồng logger và sai lệch HACCP: `logger_files`, `deviation_cases`, `deviation_case_lots`, `deviation_events`, bảng thu hồi `recall_cases`, `recall_items`, và sửa `temp_alarms` để liên kết file nguồn, version nhiệt và thời lượng.",
+      "acceptance": [
+        "`logger_files` có `unique (sha256)`: chèn file trùng bị CSDL từ chối.",
+        "`temp_alarms` thêm `logger_id` (khóa ngoài `loggers`), `logger_file_id`, `temp_policy_id`, `duration_s`; `acknowledged_by` trỏ `app_users`.",
+        "`deviation_events` chỉ thêm (gọi hàm bảo vệ của E02-07), `deviation_cases.severity` chỉ nhận 1 đến 3 [Giả định Q14].",
+        "`recall_items` có check số đã thu hồi cộng số đã hủy không vượt số đã giao."
+      ],
+      "constraint": null,
+      "depends_on": ["E02-01", "E02-03", "E02-07", "E03-01"],
+      "subs": [
+        {
+          "id": "E02-09a",
+          "title": "logger_files và sửa temp_alarms",
+          "role": "DB",
+          "acceptance": [
+            "`logger_files` có `original_filename`, `sha256` unique, `storage_key`, `byte_size`, `status` (RECEIVED, PARSED, REJECTED), `rows_total`, `rows_rejected`, `rejected_lines`.",
+            "Sửa `temp_alarms` theo data-model-target §5, dữ liệu alarm cũ giữ nguyên."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một bảng mới và một bảng sửa trong cùng luồng nhập logger.",
+          "why_complexity": "Có unique chống nhập trùng (GAP-08) và khóa ngoài tới version nhiệt phải đồng bộ với E02-03."
+        },
+        {
+          "id": "E02-09b",
+          "title": "deviation_cases, deviation_case_lots, deviation_events",
+          "role": "DB",
+          "acceptance": [
+            "`deviation_cases.status` nhận 8 giá trị theo F08-04 (HOLD, REMEASURE, QUARANTINED, RELEASED, INVESTIGATING, CORRECTIVE, DISPOSITION, CLOSED); `alarm_id` cho phép null (sai lệch từ kiểm nhập).",
+            "`deviation_events.kind` nhận 8 loại, chỉ thêm; `deviation_case_lots` có `held_at`, `released_at`."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Ba bảng liên quan của một luồng sai lệch.",
+          "why_complexity": "Nhiều trạng thái và loại sự kiện có nguồn rõ nhưng mức độ và bậc duyệt còn là [Giả định Q14]."
+        },
+        {
+          "id": "E02-09c",
+          "title": "recall_cases và recall_items",
+          "role": "DB",
+          "acceptance": [
+            "`recall_cases.status` nhận OPEN, IN_PROGRESS, RECONCILED, CLOSED; `recall_items` gắn lô và khách.",
+            "Check: `qty_recovered + qty_disposed` không vượt `qty_shipped`."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Hai bảng đơn giản kèm migration.",
+          "why_complexity": "Chỉ có khóa ngoài, check số lượng và trạng thái."
+        }
+      ]
+    },
+    {
+      "id": "E02-10",
+      "title": "Bảng tuyến có version, giờ thực tế và sự kiện",
+      "role": "DB",
+      "specs": [
+        "database/data-model-target.md §4.7, §5 (routes, route_legs)",
+        "database/prototype-vs-design-gaps.md GAP-14, GAP-31",
+        "adr/ADR-003-versioned-thresholds-as-data.md",
+        "rules/business-rules.md BR-DH-03, BR-DH-05, BR-DH-14, §4.1"
+      ],
+      "summary": "Tách dữ liệu version khỏi `routes` sang `route_versions`, thêm `route_leg_actuals` và `route_events`, để version quy tắc giờ lái được cố định lúc công bố và tuyến cũ không bao giờ bị đánh giá lại theo quy tắc mới.",
+      "acceptance": [
+        "`route_versions.driver_rule_id` trỏ `driver_rule_versions` và không đổi được sau khi `status = PUBLISHED` (trigger); test đổi bị từ chối.",
+        "`check (not extension_approved or (extension_request_id is not null and extension_approved_by is not null and extension_approved_at is not null))` có thật ở CSDL.",
+        "`route_leg_actuals` chỉ-thêm; không có đường sửa `route_legs` để che vi phạm (F07-07).",
+        "Tuyến prototype chuyển thành `version_no = 1`, giữ DRAFT hoặc PUBLISHED; tuyến đã PUBLISHED trỏ tới bản seed của E02-04."
+      ],
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": ["E02-04", "E02-07", "E03-06"],
+      "subs": [
+        {
+          "id": "E02-10a",
+          "title": "route_versions, sửa routes và route_legs, chuyển dữ liệu cũ",
+          "role": "DB",
+          "acceptance": [
+            "`unique (route_id, version_no)`; `routes.current_version_id` khóa ngoài; các cột `start_time`, `extension_approved`, `rule_version`, `published_at`, `status` chuyển khỏi `routes`.",
+            "`route_legs.route_id` đổi thành `route_version_id`; `change_reason` bắt buộc không rỗng từ version thứ hai.",
+            "`route_legs` có thêm cột cờ không đỗ được ở SA/PA (mặc định false) cho ngoại lệ lái liên tục 4h30 (BR-DH-05)."
+          ],
+          "scope": 3,
+          "complexity": 3,
+          "why_scope": "Ba thành phần liên quan: bảng version mới, hai bảng đang dùng bị đổi khóa, và chuyển dữ liệu.",
+          "why_complexity": "Đổi khóa của bảng đã có dữ liệu, ràng buộc cờ kéo dài qua phiếu duyệt và bất biến sau công bố, nhiều ràng buộc đồng bộ."
+        },
+        {
+          "id": "E02-10b",
+          "title": "route_leg_actuals và route_events",
+          "role": "DB",
+          "acceptance": [
+            "`route_leg_actuals` có `actual_from`, `actual_to`, `source` (DEVICE hoặc MANUAL), `recorded_by`, chỉ thêm.",
+            "`route_events.kind` nhận FORCE_MAJEURE, DELAY, BREAKDOWN kèm `evidence_key`; bảng không có đường ghi đè kết quả tuân thủ."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Hai bảng chỉ-thêm kèm migration.",
+          "why_complexity": "Khuôn mẫu rõ, chỉ có khóa ngoài, check loại và hàm bảo vệ."
+        }
+      ]
+    },
+    {
+      "id": "E02-11",
+      "title": "Sửa bảng vận hành theo mô hình đích: lô, kiểm nhập, đơn, phân bổ, lịch sử giao",
+      "role": "DB",
+      "specs": [
+        "database/data-model-target.md §5",
+        "database/prototype-vs-design-gaps.md GAP-11, GAP-12, GAP-13, GAP-16, GAP-21, GAP-22",
+        "rules/business-rules.md BR-IN-01 đến BR-IN-05, BR-OR-01"
+      ],
+      "summary": "Áp các thay đổi cột ở data-model-target §5 lên các bảng prototype đang dùng: `lots`, `inspections`, `orders`, `allocations`, `delivery_history`. Dữ liệu cũ phải được ánh xạ, không mất.",
+      "acceptance": [
+        "`lots`: `location_code` và `supplier_code` là khóa ngoài; `unique (supplier_code, sku_id, lot_code)` thay cho `unique (lot_code)`; check `expiry_date > mfg_date` có ở CSDL (GAP-22).",
+        "`inspections` thêm `packaging_state`, `expiry_type`, `location_code`; `policy_version` đổi thành `temp_policy_id`, dữ liệu cũ ánh xạ sang version `YUKI-TEMP-2026.04`.",
+        "`orders.cutoff_slot` chỉ nhận 11:00 hoặc 16:00 và có thêm trạng thái ALLOCATION_RELEASED [Giả định Q10]; `delivery_history.pod_ref` cho phép null với `source = MIGRATED`.",
+        "Hai lô cùng `lot_code` của hai NCC khác nhau cùng nhập được; cùng NCC, SKU, `lot_code` thì bị từ chối."
+      ],
+      "constraint": "消費期限/賞味期限 và 日付逆転",
+      "depends_on": ["E02-01", "E02-03", "E02-06", "E03-01"],
+      "subs": [
+        {
+          "id": "E02-11a",
+          "title": "Sửa lots và inspections",
+          "role": "DB",
+          "acceptance": [
+            "Thay `lots.location` và `lots.supplier` bằng `location_code`, `supplier_code`; ánh xạ giá trị text cũ sang dòng `suppliers`.",
+            "Thêm các cột của `inspections` và đổi `policy_version` sang `temp_policy_id`; check hạn dùng lớn hơn ngày sản xuất."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Hai bảng liên quan trong luồng kiểm nhập.",
+          "why_complexity": "Phải ánh xạ dữ liệu text cũ sang khóa ngoài mà không làm gãy unique mới, và loại hạn (消費期限/賞味期限) đi kèm kiểm hạn dùng."
+        },
+        {
+          "id": "E02-11b",
+          "title": "Sửa orders, allocations và delivery_history",
+          "role": "DB",
+          "acceptance": [
+            "`orders.cutoff_slot` và trạng thái ALLOCATION_RELEASED; `delivery_history.pod_ref`.",
+            "`allocations.decision` bắt buộc có bốn khóa `policyIds`, `agreementVersion`, `ruleVersion`, `correlationId` (check dạng jsonb)."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Ba bảng, mỗi bảng thêm vài cột.",
+          "why_complexity": "Chỉ thêm cột và check có nguồn rõ; chưa có logic."
+        }
+      ]
+    },
+    {
+      "id": "E02-12",
+      "title": "Mở rộng audit_events (hash chuỗi) và khóa idempotency",
+      "role": "DB",
+      "specs": [
+        "database/data-model-target.md §4.8",
+        "database/prototype-vs-design-gaps.md GAP-10, GAP-13",
+        "permissions/permissions-matrix.md §5 (quy tắc 3)",
+        "adr/ADR-005-append-only-history-reversal-entries.md"
+      ],
+      "summary": "Mở rộng `audit_events` với vai trò người làm, correlation ID, tham chiếu chính sách và hash chuỗi; thêm `idempotency_keys` cùng middleware, để ghi nhiều bước và retry không tạo trùng.",
+      "acceptance": [
+        "Mỗi dòng audit mới có `actor_role`, `correlation_id`, `policy_ref`, `prev_hash` và `hash`; hàm kiểm chuỗi phát hiện dòng bị sửa bằng quyền chủ bảng.",
+        "Ghi audit nằm trong cùng giao dịch với thay đổi nghiệp vụ; helper mới thay hàm audit cố gắng hết sức của prototype đang bỏ qua lỗi (GAP-10).",
+        "Cùng khóa idempotency và cùng nội dung request thì trả lại kết quả đã lưu, không chạy lại nghiệp vụ; cùng khóa khác nội dung trả 422."
+      ],
+      "constraint": null,
+      "depends_on": ["E01-04", "E01-06", "E02-07", "E03-01"],
+      "subs": [
+        {
+          "id": "E02-12a",
+          "title": "audit_events: cột mới, hash chuỗi và helper ghi trong giao dịch",
+          "role": "DB",
+          "acceptance": [
+            "Thêm `actor_role`, `correlation_id`, `policy_ref`, `prev_hash`, `hash`; `actor` thành khóa ngoài `app_users`.",
+            "Trigger tính `hash` từ nội dung dòng cộng `prev_hash`; test sửa trực tiếp một dòng rồi chạy hàm kiểm chuỗi cho kết quả lỗi.",
+            "Helper `audit` nhận giao dịch đang mở và ném lỗi khi ghi thất bại, kèm test rollback."
+          ],
+          "scope": 3,
+          "complexity": 3,
+          "why_scope": "Ba thành phần liên quan: sửa bảng, trigger hash và helper ghi ở tầng ứng dụng.",
+          "why_complexity": "Hash chuỗi là [Suy luận] của spec và phải chịu được ghi đồng thời; helper mới đổi hành vi từ bỏ qua lỗi sang ném lỗi."
+        },
+        {
+          "id": "E02-12b",
+          "title": "idempotency_keys và middleware",
+          "role": "BE",
+          "acceptance": [
+            "Khóa chính `(key, endpoint)`; lưu `actor`, `request_hash`, `response_snapshot`, `expires_at`.",
+            "Cùng khóa và cùng hash: trả đúng kết quả đã lưu; cùng khóa khác hash: 422; hai request đồng thời cùng khóa chỉ một lần thực thi nghiệp vụ (test song song)."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một bảng cộng một middleware dùng cho các endpoint ghi.",
+          "why_complexity": "Có nhánh đồng thời giữa hai request cùng khóa và so sánh nội dung request; sai là tạo trùng bản ghi."
+        }
+      ]
+    },
+    {
+      "id": "E02-13",
+      "title": "Làm rõ tham số giờ lái chưa chốt trước khi đóng băng thiết kế",
+      "role": "BA",
+      "specs": [
+        "rules/business-rules.md §4.1, §6",
+        "database/prototype-vs-design-gaps.md GAP-05, mục Chưa kiểm được / cần khách",
+        "adr/ADR-003-versioned-thresholds-as-data.md (Bối cảnh)",
+        "PREMISE.md §4"
+      ],
+      "summary": "Chốt ba điểm còn mở của tham số giờ lái để E02-04, E02-05 và E08 dùng chung: ngưỡng dưới của gián đoạn ngắn (`break_near_min`), nhãn version bản thật, và đối chiếu lại giá trị trong PREMISE §4 với bản chính thức trước khi đóng băng (OPS-LAW-01).",
+      "acceptance": [
+        "Có câu trả lời bằng văn bản của Khách hàng hoặc người phụ trách pháp lý về `break_near_min` (giữ 9 phút theo giả định hiện tại hay giá trị khác) và gián đoạn dưới ngưỡng đó có được tính hay không.",
+        "Bảng đối chiếu từng giá trị của `driver_rule_versions` với tài liệu chính thức, mỗi dòng ghi nguồn và ngày đối chiếu.",
+        "Nhãn version bản thật được chốt và cập nhật vào E02-04."
+      ],
+      "scope": 1,
+      "complexity": 2,
+      "why_scope": "Một đầu mối làm rõ gồm ba câu hỏi nhỏ, không đụng code.",
+      "why_complexity": "Có vài nhánh trả lời nhưng nguồn chính thức đã có sẵn (PREMISE §4), việc là đối chiếu và chốt.",
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": []
+    }
+  ],
+  "not_covered": [
+    {
+      "spec": "database/data-model-target.md §7 (vehicles, customer_code_history, inbound_appointments, stock_movements, pod_records, rice_transactions, v.v.)",
+      "reason": "Spec ghi rõ các bảng này chưa thiết kế chi tiết, để đợt sau; làm khi có thiết kế."
+    },
+    {
+      "spec": "database/data-model-target.md §7 (FN-13: migration_batches, di chuyển dữ liệu cũ)",
+      "reason": "Chưa có thiết kế chi tiết; phụ thuộc Q17 (Khách hàng tự quyết định và ký danh sách nghi ngờ)."
+    },
+    {
+      "spec": "database/prototype-vs-design-gaps.md GAP-23 (SLA 15 phút thành tham số cấu hình có version)",
+      "reason": "Chưa có bảng cấu hình trong data-model-target; thuộc E07 khi dựng hàng đợi cảnh báo."
+    },
+    {
+      "spec": "database/prototype-vs-design-gaps.md GAP-05, GAP-06, GAP-14, GAP-30, GAP-31 (phần thuật toán và dữ liệu tính giờ lái)",
+      "reason": "E02 chỉ dựng bảng và tham số; thuật toán và nguồn dữ liệu tính thuộc E08."
+    },
+    {
+      "spec": "Dữ liệu thử và seed demo (supabase/seed.sql, reset-demo.sql)",
+      "reason": "Dữ liệu để thử và kiểm thử thuộc E10; E02 chỉ seed các master bắt buộc (zones, ba dải nhiệt, bộ giá trị giờ lái)."
+    }
+  ],
+  "spec_gaps": [
+    {
+      "spec": "database/data-model-target.md §3 (dòng Đếm)",
+      "gap": "Dòng đếm ghi 24 bảng thêm mới ở phần tổng nhưng cộng chi tiết trong ngoặc ra 23; tổng 39 chỉ khớp khi có 24 bảng mới.",
+      "handling": "giả định",
+      "note": "Đếm lại từ bảng ánh xạ: 2 giữ + 10 sửa + 3 (zones, temp_policy_versions, agreement_versions) + 24 thêm mới = 39. Backlog dùng danh sách bảng thực, không dùng con số."
+    },
+    {
+      "spec": "database/data-model-target.md §4.2 (driver_rule_versions) so với rules/business-rules.md §4.1, §6",
+      "gap": "Business-rules nói cần thêm `break_near_min` và gọi cột trung bình 2 tuần là `drive_avg2week_min`, còn data-model-target dùng `drive_avg2week_per_week_min` và chưa có `break_near_min`.",
+      "handling": "giả định",
+      "note": "Dùng `drive_avg2week_per_week_min` (data-model-target) và thêm `break_near_min` = 9 ở E02-05a; ghi chú đổi tên trong migration để E08 không lệch."
+    },
+    {
+      "spec": "rules/business-rules.md §4.1; PREMISE.md §4 (Ngắt lái liên tục)",
+      "gap": "Ngưỡng dưới của gián đoạn ngắn và cách tính cửa sổ 14 ngày chưa chốt, chờ xác nhận ở OPS-LAW-01.",
+      "handling": "tạo issue làm rõ",
+      "note": "E02-13. E02-05a dùng 9 phút làm giá trị tạm và có thể đổi bằng phiếu master mà không sửa mã."
+    },
+    {
+      "spec": "database/data-model-target.md §4.2 (driver_rule_versions); rules/business-rules.md §6",
+      "gap": "Nhãn version giờ lái của bản thật chưa có; prototype dùng nhãn 'KAIZEN-KIJUN-2024.04 (prototype)'.",
+      "handling": "giả định",
+      "note": "Seed dùng nhãn `KAIZEN-KIJUN-2024.04` (bỏ hậu tố prototype); E02-13 chốt nhãn cuối."
+    },
+    {
+      "spec": "database/data-model-target.md §4.2 (temp_policy_versions, change_request_id)",
+      "gap": "Spec không nói bộ ngưỡng khởi tạo ban đầu đi qua phiếu đổi master như thế nào.",
+      "handling": "giả định",
+      "note": "`change_request_id` cho phép null chỉ với dòng seed khởi tạo trong migration; mọi thay đổi sau đó bắt buộc có phiếu."
+    },
+    {
+      "spec": "database/data-model-target.md §4.3 (locations); rules/business-rules.md BR-QC-01",
+      "gap": "Khi gỡ cách ly, prototype dùng ánh xạ cứng C-Q-01 sang C-01-01 và F-Q-01 sang F-01-01, còn `locations` đích không có cột chỉ vị trí đích.",
+      "handling": "để mở",
+      "note": "E02-01 chưa thêm cột; E05 quyết định chọn vị trí đích khi gỡ cách ly (QC chọn hay cấu hình)."
+    },
+    {
+      "spec": "database/data-model-target.md §4.7 (route_versions.extension_count)",
+      "gap": "Giới hạn số lần kéo dài của tài xế chưa rõ [Giả định Q21].",
+      "handling": "để mở",
+      "note": "E02-10a tạo cột `extension_count` nhưng chưa ràng buộc; ràng buộc số lần chốt khi Q21 có đáp án (BR-DH-03)."
+    },
+    {
+      "spec": "rules/business-rules.md §4.1 (ngoại lệ 4h30) so với database/data-model-target.md §4.7",
+      "gap": "Cờ 'không đỗ được ở SA/PA' được mô tả gắn ở leg DRIVE nhưng `route_legs` đích không có cột nào cho cờ này.",
+      "handling": "giả định",
+      "note": "E02-10a thêm một cột cờ boolean mặc định false trên `route_legs`; tên cột đặt khi làm và ghi vào tài liệu cho E08."
+    },
+    {
+      "spec": "database/data-model-target.md §5 (lots: supplier thành supplier_code)",
+      "gap": "Spec không nói cách ánh xạ giá trị text tự do của `lots.supplier` (kể cả giá trị thay thế '（未入力）') sang bảng `suppliers`.",
+      "handling": "giả định",
+      "note": "Mỗi giá trị text khác nhau tạo một dòng `suppliers` với mã sinh tự động; '（未入力）' ánh xạ sang NCC có mã UNKNOWN để không mất dòng nào. Danh sách do Khách hàng rà soát sau."
+    },
+    {
+      "spec": "database/data-model-target.md §4.8 (audit_events: hash chuỗi [Suy luận])",
+      "gap": "Chuỗi hash toàn bảng buộc mọi lần ghi audit xếp hàng tuần tự; spec không nói phạm vi chuỗi.",
+      "handling": "giả định",
+      "note": "Chuỗi hash tính theo từng cặp `entity` và `entity_id` (cột đã có trong prototype) để tránh khóa toàn cục; đổi phạm vi chuỗi chỉ cần sửa trigger."
+    },
+    {
+      "spec": "database/data-model-target.md §4.8 (idempotency_keys.expires_at)",
+      "gap": "Thời hạn giữ khóa idempotency không được nêu.",
+      "handling": "giả định",
+      "note": "Hạn mặc định 24 giờ kể từ lúc tạo, cấu hình được; chưa có yêu cầu RFP nào ràng buộc con số này."
+    },
+    {
+      "spec": "adr/ADR-003-versioned-thresholds-as-data.md (vòng đời created, review, active, retired) so với database/data-model-target.md §4.2",
+      "gap": "ADR liệt kê vòng đời bốn trạng thái, còn data-model-target thêm REJECTED [Suy luận từ SCR-01-08].",
+      "handling": "giả định",
+      "note": "Giữ năm trạng thái của data-model-target (có REJECTED) ở E02-02 vì màn duyệt phải có nhánh từ chối."
+    }
+  ]
+}

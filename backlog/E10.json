@@ -1,0 +1,1053 @@
+{
+  "epic": {
+    "id": "E10",
+    "title": "Kiểm thử, chất lượng và vận hành",
+    "goal": "Đảm bảo hệ thống chứng minh được tuân thủ quy tắc đặc thù và NFR: quality gate trong CI, dữ liệu thử lặp lại được, E2E cho 8 màn lõi, kiểm thử đồng thời và hiệu năng của phân bổ, kiểm NFR bảo mật, kiểm toán, bản địa hóa, trợ năng, quan sát vận hành và chuẩn bị UAT. Test đơn vị của từng quy tắc nằm trong issue của epic tương ứng, không lặp lại ở đây.",
+    "specs": [
+      "rules/business-rules.md §8 (bảng test case ví dụ)",
+      "architecture/architecture.md §7 (NFR-SEC, AUD, OPS, LOC, ACC), §8",
+      "permissions/permissions-matrix.md",
+      "adr/ADR-002-pure-function-rules.md, ADR-004, ADR-005",
+      "database/prototype-vs-design-gaps.md GAP-02, GAP-10, GAP-13",
+      "screens/SCR-02-02, SCR-03-06, SCR-04-01, SCR-07-02, SCR-07-03, SCR-08-01, SCR-08-02, SCR-09-01"
+    ],
+    "constraint": null
+  },
+  "issues": [
+    {
+      "id": "E10-01",
+      "title": "Quality gate trong CI: coverage có ngưỡng và kiểm ranh giới lớp",
+      "role": "DevOps",
+      "specs": [
+        "architecture/architecture.md §8",
+        "adr/ADR-002-pure-function-rules.md",
+        "PREMISE.md D-02"
+      ],
+      "summary": "Bổ sung vào pipeline của E01-03 một quality gate cho mỗi pull request: báo cáo coverage có ngưỡng và một kiểm tra ranh giới lớp (thư mục quy tắc không import DB, mạng hay đọc đồng hồ hệ thống). Pipeline của E01-03 đã chạy lint, kiểm kiểu, build và test; bước thất bại chặn merge.",
+      "acceptance": [
+        "Pull request có lỗi kiểu, lỗi lint hoặc test đỏ không merge được; kết quả hiện trên pull request (xác nhận lại trên pipeline của E01-03).",
+        "Test import-graph thất bại khi một file trong thư mục quy tắc import module DB, thư viện mạng, hoặc gọi Date.now()/new Date() không tham số; kiểm bằng một PR thử cố tình vi phạm.",
+        "Báo cáo coverage của thư mục quy tắc được xuất ở mỗi lần chạy; gate thất bại khi coverage thấp hơn ngưỡng đặt trong file cấu hình (ngưỡng ban đầu bằng mức đo lần đầu, chỉ được tăng)."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một bước thêm vào pipeline có sẵn kèm một test kiểm ranh giới lớp.",
+      "why_complexity": "Ba loại kiểm khác nhau có nguồn rõ (ADR-002, architecture §8), và phải đồng bộ với cấu trúc thư mục của dự án nên C=3.",
+      "constraint": null,
+      "depends_on": [
+        "E01-03"
+      ]
+    },
+    {
+      "id": "E10-02",
+      "title": "Bộ dữ liệu thử lặp lại được theo test case mẫu",
+      "role": "QA",
+      "specs": [
+        "rules/business-rules.md §8.1, §8.2, §8.3, §8.4",
+        "adr/ADR-002-pure-function-rules.md"
+      ],
+      "summary": "Viết script nạp và xóa bộ dữ liệu thử tổng hợp, ngày tính tương đối theo ngày chạy D, đủ để tái hiện các test case của business-rules §8 trong môi trường test và UAT. Không dùng dữ liệu thật.",
+      "acceptance": [
+        "Chạy script hai lần liên tiếp cho cùng trạng thái cuối (idempotent); có lệnh xóa sạch và nạp lại một bước.",
+        "Mọi dữ liệu là tổng hợp, không có tên, địa chỉ, mã khách hay số liệu thật của Khách hàng."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E02-01",
+        "E02-03",
+        "E02-04",
+        "E02-06",
+        "E02-09",
+        "E02-10",
+        "E02-11"
+      ],
+      "subs": [
+        {
+          "id": "E10-02a",
+          "title": "Seed master, hợp đồng, lô, đơn và lịch sử giao cho test case phân bổ và nhập hàng",
+          "role": "QA",
+          "acceptance": [
+            "Đủ khách, SKU 消費期限 và 賞味期限, hợp đồng ONE_THIRD, ONE_HALF, LABEL_DATE_ONLY và một hợp đồng chưa có quy tắc, lô theo ngày D, lô cách ly, lịch sử giao đã nhận.",
+            "Đủ để chạy TC-AL-01…15 và TC-WN-01…04: ví dụ ORD-002 cho OLD bị 消費期限, A bị 日付逆転, chọn B 10; ORD-006 chia 30 + 10 qua hai lô.",
+            "Có cặp khách × SKU không có dòng hợp đồng cho TC-AL-15."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một bộ script nạp dữ liệu cho một nhóm bảng liên quan.",
+          "why_complexity": "Nhiều kịch bản có kết quả mong đợi tính tay theo ngày tương đối nên phải khớp chính xác với bảng test case.",
+          "constraint": null
+        },
+        {
+          "id": "E10-02b",
+          "title": "Seed tuyến, tài xế, alarm và lô cho test case giờ lái và logger",
+          "role": "QA",
+          "acceptance": [
+            "Tuyến RT-000…RT-003 và các leg đủ để TC-DH-04, 05, 06 cho đúng kết quả (RT-001 công bố được, RT-002 vi phạm lái liên tục và kéo dài, RT-003 vượt 15 giờ).",
+            "Có tài xế với giờ thực tế đủ nhiều ngày để chạy các cửa sổ tháng, năm, 14 ngày của E08.",
+            "Ba alarm mẫu: tạo 5 phút trước còn hạn, tạo 22 phút trước chưa review (quá hạn), đã review đúng hạn."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một bộ script nạp dữ liệu cho tuyến và alarm.",
+          "why_complexity": "Phải tính đúng kết quả mong đợi của nhiều quy tắc giờ lái và SLA dựa trên thời điểm tương đối.",
+          "constraint": null
+        }
+      ]
+    },
+    {
+      "id": "E10-03",
+      "title": "Bộ file CSV logger mẫu cho các ca hợp lệ, lỗi và trùng",
+      "role": "QA",
+      "specs": [
+        "rules/business-rules.md §3 BR-TP-05…06, §8.3 TC-TP-01, TC-TP-04",
+        "GAP-27",
+        "GAP-33",
+        "screens/SCR-08-01-logger-import.md §4, §6"
+      ],
+      "summary": "Tạo thư mục các file CSV nhỏ dùng chung cho test đơn vị, tích hợp và E2E: file hợp lệ không vượt ngưỡng, file vượt ngưỡng 冷蔵 (5,6 và 6,4 ℃), file có dòng lỗi, nhiệt độ trống, thừa cột, timestamp không offset, có BOM, mã hóa Shift_JIS, file xuất lại có thêm dòng và file vắt qua ngày hiệu lực của hai version chính sách.",
+      "acceptance": [
+        "Mỗi file kèm kết quả mong đợi (số đọc, số dòng lỗi, số đợt) ở một file mô tả; mẫu TC-TP-04 cho rejected=[3] và 1 đợt peak 7,1 count 2.",
+        "Không file nào chứa dữ liệu thật; tên và nội dung là tổng hợp."
+      ],
+      "scope": 1,
+      "complexity": 2,
+      "why_scope": "Một thư mục file mẫu nhỏ.",
+      "why_complexity": "Khuôn mẫu rõ, nội dung lấy từ các ca đã nêu trong spec.",
+      "constraint": "ngưỡng 3 dải nhiệt có version",
+      "depends_on": []
+    },
+    {
+      "id": "E10-04",
+      "title": "Khung kiểm thử E2E: đăng nhập theo vai trò, đồng hồ giả, chạy trong CI",
+      "role": "QA",
+      "specs": [
+        "permissions/permissions-matrix.md",
+        "architecture/architecture.md §6, §8",
+        "PREMISE.md D-07"
+      ],
+      "summary": "Dựng khung E2E cho 8 màn lõi: đăng nhập được bằng bất kỳ vai trò nào trong 10 vai trò mà không cần IdP thật, nạp lại dữ liệu thử trước mỗi nhóm test, điều khiển đồng hồ của ứng dụng để test mốc 15 phút của alarm, và chạy trong CI.",
+      "acceptance": [
+        "Test có thể khai báo vai trò (R-ADM…R-MGR) và mở phiên đã xác thực với đúng quyền của vai trò đó.",
+        "Có cơ chế đặt thời điểm hiện tại của ứng dụng ở môi trường test để kiểm SLA 15 phút mà không chờ thật."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E01-03",
+        "E03-02",
+        "E03-04",
+        "E10-02a"
+      ],
+      "subs": [
+        {
+          "id": "E10-04a",
+          "title": "Khung E2E, phiên theo vai trò, reset dữ liệu và đồng hồ giả",
+          "role": "QA",
+          "acceptance": [
+            "Cấu hình E2E của trình duyệt chạy được một test mẫu cho từng vai trò và xác nhận menu hiển thị đúng theo ma trận quyền.",
+            "Mỗi nhóm test bắt đầu từ trạng thái dữ liệu do E10-02 nạp; hai nhóm không chia sẻ trạng thái.",
+            "Đồng hồ giả chỉ bật được ở môi trường test; môi trường vận hành không có cơ chế này (giả định ghi ở spec_gaps)."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một khung test với ba năng lực dùng chung.",
+          "why_complexity": "Phải đồng bộ xác thực, dữ liệu và đồng hồ giữa trình duyệt, API và DB nên có nhiều ca biên.",
+          "constraint": null
+        },
+        {
+          "id": "E10-04b",
+          "title": "Job E2E trong CI: môi trường tạm, bằng chứng khi lỗi, quy ước test không ổn định",
+          "role": "DevOps",
+          "acceptance": [
+            "Job E2E chạy trên môi trường tạm với DB mới cho mỗi lần chạy và dọn sau khi xong.",
+            "Test đỏ lưu trace và ảnh chụp màn hình làm tài liệu của lần chạy; không tự bỏ qua test đỏ.",
+            "Một test không ổn định bị cô lập thành báo cáo riêng thay vì thử lại cho đến khi qua."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Một job CI cấu hình môi trường tạm.",
+          "why_complexity": "Cấu hình theo khuôn có sẵn của công cụ CI, ít nhánh nghiệp vụ.",
+          "constraint": null
+        }
+      ]
+    },
+    {
+      "id": "E10-05",
+      "title": "E2E màn SCR-04-01 引当実行 (phân bổ)",
+      "role": "QA",
+      "specs": [
+        "screens/SCR-04-01-allocation.md",
+        "rules/business-rules.md §1, §2, §8.1 TC-AL-01…15, §8.2 TC-WN-01…04",
+        "GAP-02",
+        "GAP-26"
+      ],
+      "summary": "Kiểm thử luồng phân bổ trên giao diện thật ở hai mức: luồng thành công và các nhánh loại trừ. Chỉ kiểm hành vi nhìn thấy trên màn và kết quả trong DB, không lặp lại test đơn vị của hàm quy tắc.",
+      "acceptance": [
+        "Mọi ca của TC-AL-09…15 và TC-WN-03, TC-WN-04 cho kết quả đúng như bảng business-rules §8 trên màn và trong dữ liệu phân bổ."
+      ],
+      "constraint": "消費期限/賞味期限 và 日付逆転",
+      "depends_on": [
+        "E10-02a",
+        "E10-04a",
+        "E06-01",
+        "E06-02",
+        "E06-03",
+        "E06-04",
+        "E06-05",
+        "E06-06",
+        "E06-07",
+        "E06-08",
+        "E06-09",
+        "E06-10",
+        "E06-11",
+        "E06-12"
+      ],
+      "subs": [
+        {
+          "id": "E10-05a",
+          "title": "E2E luồng phân bổ thành công, chia nhiều lô và thiếu tồn",
+          "role": "QA",
+          "acceptance": [
+            "TC-AL-09 và TC-AL-10: đơn chia 30 + 10 qua hai lô cùng hạn theo FIFO, lô thứ ba không dùng; tồn của lô giảm đúng.",
+            "Thiếu tồn trả INSUFFICIENT_STOCK (409), không có phân bổ một phần và tồn không đổi; đơn không ở trạng thái OPEN bị từ chối ORDER_NOT_OPEN.",
+            "Mỗi phân bổ để lại bản ghi quyết định gồm ngữ cảnh quy tắc và các lô bị loại."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một nhóm kịch bản E2E của một màn.",
+          "why_complexity": "Nhiều kịch bản có kết quả tính tay theo ngày tương đối cần khớp với seed.",
+          "constraint": "消費期限/賞味期限 và 日付逆転"
+        },
+        {
+          "id": "E10-05b",
+          "title": "E2E thứ tự loại trừ, BUSINESS_REVIEW và kiểm tra lại ở server",
+          "role": "QA",
+          "acceptance": [
+            "TC-AL-11, 12, 13, 14: màn hiện đúng nhãn loại trừ ①消費期限到来, ②温度帯不一致, ③隔離中, ④契約納品期限, ⑤日付逆転 theo thứ tự cố định và kết quả chọn lô khớp bảng.",
+            "TC-WN-04 và TC-AL-15: hợp đồng chưa có quy tắc cửa sổ, và cặp khách × SKU không có dòng hợp đồng, đều đưa đơn sang BUSINESS_REVIEW và không chọn lô.",
+            "Gọi API phân bổ trực tiếp với danh sách lô tự dựng vi phạm quy tắc bị từ chối (GAP-02); kết quả xem trước trên màn không được server tin."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một nhóm kịch bản E2E của một màn.",
+          "why_complexity": "Nhiều nhánh loại trừ theo thứ tự cố định và các ca biên khác nhau cần dữ liệu đồng bộ nhiều tầng.",
+          "constraint": "消費期限/賞味期限 và 日付逆転"
+        }
+      ]
+    },
+    {
+      "id": "E10-06",
+      "title": "E2E màn SCR-02-02 入荷検品 (kiểm hàng nhập)",
+      "role": "QA",
+      "specs": [
+        "screens/SCR-02-02-inbound-inspection.md",
+        "rules/business-rules.md §3 BR-TP-02, §5.1, §5.3, §8.3 TC-TP-02, TC-TP-03, TC-TR-01, TC-TR-02",
+        "GAP-11",
+        "GAP-13"
+      ],
+      "summary": "Kiểm thử luồng nhập hàng trên giao diện: nhiệt đo ngoài ngưỡng vào cách ly, thiếu trường bắt buộc, mã bò sai, gạo thiếu xuất xứ và gửi lại cùng lô.",
+      "acceptance": [
+        "TC-TP-02: nhập SKU 冷蔵 nhiệt đo 7 ℃ ra lô QUARANTINE ở vị trí C-Q-01 và lý do ghi đúng ngưỡng của version chính sách.",
+        "TC-TP-03, TC-TR-01, TC-TR-02: danh sách trường thiếu đủ, mã bò 9 chữ số bị BEEF_ID_INVALID, gạo thiếu xuất xứ bị RICE_ORIGIN_REQUIRED và không tự sửa dữ liệu.",
+        "Gửi lại cùng lot_code trả LOT_ALREADY_EXISTS (409), không tạo lô thứ hai; thiếu ảnh hoặc tình trạng đóng gói bị chặn đúng 7 trường bắt buộc [Giả định Q27]."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một màn với nhóm kịch bản E2E.",
+      "why_complexity": "Nhiều nhánh chặn với nguồn rõ và kiểm cả giao diện, API lẫn DB.",
+      "constraint": "ngưỡng 3 dải nhiệt có version",
+      "depends_on": [
+        "E10-02a",
+        "E10-04a",
+        "E04-01",
+        "E04-02",
+        "E04-03",
+        "E04-04",
+        "E04-05",
+        "E04-06"
+      ]
+    },
+    {
+      "id": "E10-07",
+      "title": "E2E màn SCR-03-06 在庫ステータス変更",
+      "role": "QA",
+      "specs": [
+        "screens/SCR-03-06-inventory-status-change.md",
+        "rules/business-rules.md §5.2 BR-QC-01…03, §7 BR-MC-02",
+        "GAP-01",
+        "GAP-17"
+      ],
+      "summary": "Kiểm thử luồng QC gỡ cách ly hoặc hủy lô và luồng 廃棄 có duyệt: lý do bắt buộc, chuyển trạng thái hợp lệ, quyết định đồng thời, người đề xuất khác người duyệt, lịch sử bất biến.",
+      "acceptance": [
+        "RELEASE đưa lô QUARANTINE về AVAILABLE và đổi vị trí C-Q-01 sang C-01-01; thiếu lý do bị chặn; lô không ở QUARANTINE nhận INVALID_TRANSITION (409).",
+        "Hai phiên QC cùng quyết định một lô: một bên thành công, bên kia nhận CONFLICT; lịch sử trạng thái có đúng một dòng mới.",
+        "廃棄 do R-QC đề xuất chỉ có hiệu lực sau khi R-APR duyệt; chính người đề xuất không duyệt được; vai trò khác R-QC không thấy nút thao tác."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một màn với nhóm kịch bản E2E.",
+      "why_complexity": "Có luồng duyệt maker-checker và ca đồng thời giữa hai phiên cần dựng trong test.",
+      "constraint": null,
+      "depends_on": [
+        "E10-02a",
+        "E10-04a",
+        "E03-06",
+        "E05-01",
+        "E05-02",
+        "E05-03",
+        "E05-04",
+        "E05-05",
+        "E05-06"
+      ]
+    },
+    {
+      "id": "E10-08",
+      "title": "E2E màn SCR-07-02 và SCR-07-03: kiểm giờ lái và công bố tuyến",
+      "role": "QA",
+      "specs": [
+        "screens/SCR-07-02-driver-hours-check.md",
+        "screens/SCR-07-03-route-publish.md",
+        "rules/business-rules.md §4, §8.4 TC-DH-04…07g"
+      ],
+      "summary": "Kiểm thử trên giao diện việc hiển thị vi phạm giờ lái, khóa nút công bố, công bố có version quy tắc cố định, cờ kéo dài qua phiếu duyệt và sửa sau công bố. Test đơn vị của từng giới hạn nằm ở E08, ở đây chỉ kiểm luồng nhìn thấy trên màn.",
+      "acceptance": [
+        "Các tuyến seed cho đúng hiển thị: RT-001 công bố được, RT-002 bị CONTINUOUS_DRIVING và RESTRAINT_EXTENSION_REQUIRED, RT-003 bị RESTRAINT_MAX."
+      ],
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E10-02b",
+        "E10-04a",
+        "E08-01",
+        "E08-02",
+        "E08-03",
+        "E08-04",
+        "E08-05",
+        "E08-06",
+        "E08-07",
+        "E08-08",
+        "E08-09",
+        "E08-10",
+        "E08-11",
+        "E08-12",
+        "E08-13",
+        "E08-14",
+        "E08-15",
+        "E08-16",
+        "E08-17",
+        "E08-18"
+      ],
+      "subs": [
+        {
+          "id": "E10-08a",
+          "title": "E2E màn kết quả kiểm: vi phạm, cảnh báo và các ca gián đoạn lái liên tục",
+          "role": "QA",
+          "acceptance": [
+            "TC-DH-04, 05, 06: câu vi phạm ✖ và đoạn đỏ hiện đúng ở RT-002 và RT-003, tuyến RT-001 không có vi phạm.",
+            "TC-DH-07a (3×10 phút) công bố được; TC-DH-07d (10′+10′+9′) và TC-DH-07e (9′×3) báo CONTINUOUS_DRIVING (5:20) và khóa công bố; TC-DH-07f hiện badge SA/PA khi có cờ.",
+            "Tuyến chỉ có cảnh báo REST_TARGET vẫn công bố được và hiện ⚠."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một màn với nhóm kịch bản E2E.",
+          "why_complexity": "Nhiều ca có kết quả theo luật giờ lái cần dựng đúng tuyến thử.",
+          "constraint": "giờ lái xe tải 2024"
+        },
+        {
+          "id": "E10-08b",
+          "title": "E2E màn công bố: khóa, version quy tắc cố định, cờ kéo dài, sửa sau công bố",
+          "role": "QA",
+          "acceptance": [
+            "Nút công bố bị khóa khi còn vi phạm chặn và gọi API trực tiếp trả 422 DRIVER_HOURS_VIOLATION; sau khi bật cờ 延長条件 qua phiếu duyệt (R-PLN đề xuất, R-APR duyệt), RT-002 không còn vi phạm kéo dài nhưng RT-003 vẫn bị RESTRAINT_MAX.",
+            "Sau khi công bố, đổi tham số version quy tắc rồi tải lại không làm đổi kết quả hiển thị của tuyến đã công bố, nhãn ルール版 giữ nguyên.",
+            "Sửa sau công bố bắt buộc 変更理由, tạo phiên bản 2, bảng 版履歴 hiện hai dòng; hai người cùng công bố nhận CONFLICT cho người sau."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một màn với nhóm kịch bản E2E.",
+          "why_complexity": "Luồng nhiều bước có duyệt, đổi version quy tắc và ca đồng thời.",
+          "constraint": "giờ lái xe tải 2024"
+        }
+      ]
+    },
+    {
+      "id": "E10-09",
+      "title": "E2E màn SCR-08-01 và SCR-08-02: nhập logger và hàng đợi alarm",
+      "role": "QA",
+      "specs": [
+        "screens/SCR-08-01-logger-import.md",
+        "screens/SCR-08-02-alarm-queue.md",
+        "rules/business-rules.md §3, §8.3 TC-TP-04, TC-TP-05",
+        "adr/ADR-008-logger-csv-import-hash-dedup.md"
+      ],
+      "summary": "Kiểm thử trên giao diện luồng nhập file logger, chống trùng, báo dòng lỗi, sinh alarm, đồng hồ review 15 phút và ghi nhận review. Test đơn vị của hàm phân tích và đánh giá nằm ở E07.",
+      "acceptance": [
+        "Nhập mẫu 4 dòng với DL-C01 hiện '取込 4 件、不正行 なし、警報 1 件生成' và alarm peak 6,4 ℃ xuất hiện ở hàng đợi."
+      ],
+      "constraint": "ngưỡng 3 dải nhiệt có version",
+      "depends_on": [
+        "E10-02b",
+        "E10-03",
+        "E10-04a",
+        "E07-01",
+        "E07-02",
+        "E07-03",
+        "E07-04",
+        "E07-05",
+        "E07-06",
+        "E07-07",
+        "E07-08",
+        "E07-09",
+        "E07-10",
+        "E07-11",
+        "E07-12",
+        "E07-13",
+        "E07-14",
+        "E07-15",
+        "E07-16",
+        "E07-17",
+        "E07-18",
+        "E07-19"
+      ],
+      "subs": [
+        {
+          "id": "E10-09a",
+          "title": "E2E nhập logger: file trùng, dòng lỗi, file xuất lại",
+          "role": "QA",
+          "acceptance": [
+            "TC-TP-04: dòng 3 'bad,line' hiện trong bảng dòng lỗi và các dòng còn lại vẫn xử lý; nhiệt độ trống và dòng thừa cột hiện là dòng lỗi với lý do.",
+            "Upload lại đúng file: banner báo file đã nhập, số alarm trong DB không đổi, lịch sử có dòng 重複（スキップ）.",
+            "File xuất lại có thêm dòng chỉ sinh alarm cho đợt mới; chỉ R-QC thấy khối nhập, R-MGR và R-AUD chỉ xem lịch sử."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một nhóm kịch bản E2E của màn nhập.",
+          "why_complexity": "Nhiều nhánh lỗi và trùng với dữ liệu mẫu riêng cho từng ca.",
+          "constraint": "ngưỡng 3 dải nhiệt có version"
+        },
+        {
+          "id": "E10-09b",
+          "title": "E2E hàng đợi alarm: SLA 15 phút, ngoài giờ dịch vụ, review một lần, mở ca sai lệch",
+          "role": "QA",
+          "acceptance": [
+            "TC-TP-05 với đồng hồ giả: tạo lúc T, đến T+15′01″ dòng đỏ và 期限超過; review xong hiện giờ cùng （期限超過）; bấm lần hai nhận thông báo 既にレビュー済み.",
+            "Alarm tạo ngoài giờ dịch vụ hiện '時間外（… まで）' và chỉ đỏ sau mốc giờ mở dịch vụ cộng 15 phút.",
+            "Mở ca sai lệch mức cao: gỡ cách ly lô chỉ thực hiện sau khi R-MGR duyệt; lô trong ca không xuất hiện ở phân bổ."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một nhóm kịch bản E2E của màn hàng đợi.",
+          "why_complexity": "Phụ thuộc đồng hồ giả, nhiều trạng thái theo thời gian và luồng duyệt.",
+          "constraint": "ngưỡng 3 dải nhiệt có version"
+        }
+      ]
+    },
+    {
+      "id": "E10-10",
+      "title": "E2E màn SCR-09-01 トレース検索",
+      "role": "QA",
+      "specs": [
+        "screens/SCR-09-01-trace-search.md",
+        "rules/business-rules.md §5.3 BR-TR-04",
+        "GAP-28"
+      ],
+      "summary": "Kiểm thử tra cứu truy xuất theo mã lô, mã bò, xuất xứ gạo và các khóa tìm kiếm không hợp lệ, gồm khóa chỉ chứa ký tự bị lọc.",
+      "acceptance": [
+        "Tra theo mã lô (chứa), mã bò (bằng đúng) và xuất xứ gạo (chứa) cho đúng lô và chuỗi lô, phân bổ, khách, lịch sử giao.",
+        "Khóa dưới 2 ký tự hoặc chỉ gồm ký tự bị lọc (ví dụ '%%', '((') trả thông báo khóa quá ngắn và không trả lô bất kỳ (GAP-28)."
+      ],
+      "scope": 2,
+      "complexity": 2,
+      "why_scope": "Một màn đơn giản với vài kịch bản E2E.",
+      "why_complexity": "Có vài nhánh khóa không hợp lệ nhưng dữ liệu và luồng đơn giản.",
+      "constraint": null,
+      "depends_on": [
+        "E10-02a",
+        "E10-04a",
+        "E09-01",
+        "E09-02",
+        "E09-03",
+        "E09-04",
+        "E09-05"
+      ]
+    },
+    {
+      "id": "E10-11",
+      "title": "Kiểm thử phân quyền theo ma trận vai trò và ràng buộc maker-checker",
+      "role": "QA",
+      "specs": [
+        "permissions/permissions-matrix.md",
+        "PREMISE.md D-06",
+        "architecture/architecture.md §7 NFR-SEC-02",
+        "GAP-01"
+      ],
+      "summary": "Kiểm trên giao diện việc hiển thị màn và nút theo ma trận 10 vai trò × 8 màn (V, C, E, A, –), và kiểm tích hợp ràng buộc người đề xuất khác người duyệt trên các luồng duyệt thật. Kiểm quyền ở tầng API theo ma trận do E03-04b làm, ở đây không lặp lại.",
+      "acceptance": [
+        "Mọi ô '–' của ma trận chặn truy cập màn; mọi ô có quyền hiện đúng các nút thao tác theo C, E, A và ẩn khi không có quyền.",
+        "Thêm hoặc sửa một ô của ma trận làm bộ test tự cập nhật theo, không sửa test thủ công."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E03-04",
+        "E10-04a",
+        "E03-01",
+        "E03-02",
+        "E03-03",
+        "E03-05",
+        "E03-06",
+        "E03-07",
+        "E03-08",
+        "E03-09"
+      ],
+      "subs": [
+        {
+          "id": "E10-11a",
+          "title": "Test giao diện sinh từ ma trận vai trò × màn",
+          "role": "QA",
+          "acceptance": [
+            "Với từng vai trò và từng màn lõi, test mở phiên và kiểm màn có thấy hay không và các nút thao tác có hiện hay không theo V, C, E, A, –.",
+            "Ma trận được đọc từ nguồn dữ liệu của hệ thống hoặc file ma trận, không chép tay trong test.",
+            "Truy cập trực tiếp đường dẫn màn khi không có quyền chuyển về trang báo không đủ quyền, không lộ dữ liệu."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Một bộ test sinh dữ liệu cho 80 ô của ma trận ở tầng giao diện.",
+          "why_complexity": "Khuôn mẫu rõ (đọc ma trận, lặp qua vai trò), ít nhánh vì kiểm API đã có ở E03-04b.",
+          "constraint": null
+        },
+        {
+          "id": "E10-11b",
+          "title": "Test người đề xuất khác người duyệt trên mọi luồng duyệt",
+          "role": "QA",
+          "acceptance": [
+            "Với đổi master, 廃棄 lô, gỡ cách ly lô mức cao và cờ 延長条件, cùng một người đề xuất và duyệt đều bị từ chối ở cả API lẫn ràng buộc DB, qua luồng thật của từng epic.",
+            "Người duyệt đúng vai trò (R-APR hoặc R-MGR theo luồng) duyệt được; người có vai trò khác bị từ chối."
+          ],
+          "scope": 1,
+          "complexity": 3,
+          "why_scope": "Một bộ test cho một ràng buộc dùng chung.",
+          "why_complexity": "Bốn luồng duyệt có vai trò duyệt khác nhau và hai tầng kiểm (API, DB).",
+          "constraint": null
+        }
+      ]
+    },
+    {
+      "id": "E10-12",
+      "title": "Kiểm thử đồng thời của phân bổ trong một giao dịch",
+      "role": "QA",
+      "specs": [
+        "adr/ADR-004-atomic-allocation-server-recompute.md",
+        "PREMISE.md D-04",
+        "rules/business-rules.md BR-AL-09, BR-AL-10",
+        "GAP-02",
+        "GAP-13",
+        "GAP-29"
+      ],
+      "summary": "Chạy nhiều yêu cầu phân bổ song song vào cùng lô hoặc cùng đơn và kiểm tồn không bao giờ bị phân bổ vượt, không có phân bổ nửa chừng, và kết quả xung đột được báo đúng.",
+      "constraint": null,
+      "depends_on": [
+        "E10-02a",
+        "E10-04b",
+        "E06-01",
+        "E06-02",
+        "E06-03",
+        "E06-04",
+        "E06-05",
+        "E06-06",
+        "E06-07",
+        "E06-08",
+        "E06-09",
+        "E06-10",
+        "E06-11",
+        "E06-12"
+      ],
+      "acceptance": [
+        "Nhiều đơn khác nhau cùng lấy một lô có tồn hữu hạn: tổng đã phân bổ không vượt qty_available của lô; yêu cầu thua nhận ALLOCATION_CONFLICT (409).",
+        "Cùng một đơn bấm đồng thời nhiều lần: đúng một phân bổ được tạo, các lần còn lại nhận ORDER_NOT_OPEN hoặc xung đột; trạng thái đơn không bị ghi đè về BUSINESS_REVIEW (GAP-29).",
+        "Bộ test chạy lặp lại được (số tiến trình song song và hạt giống ghi trong cấu hình) và chạy trong job riêng của CI."
+      ],
+      "subs": [
+        {
+          "id": "E10-12a",
+          "title": "Đồng thời trên cùng lô: tổng phân bổ không vượt tồn",
+          "role": "QA",
+          "acceptance": [
+            "Nhiều đơn khác nhau cùng lấy một lô có tồn hữu hạn: tổng đã phân bổ không vượt qty_available của lô; yêu cầu thua nhận ALLOCATION_CONFLICT (409).",
+            "Số tiến trình song song và hạt giống nằm trong cấu hình để chạy lại cùng kịch bản; bộ test chạy trong job riêng của CI."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một bộ kịch bản đồng thời trên một luồng nghiệp vụ.",
+          "why_complexity": "Đồng thời và giao dịch (D-04) nhưng chỉ một kiểu xung đột là tranh chấp tồn của lô, nguồn ADR-004 rõ.",
+          "constraint": null
+        },
+        {
+          "id": "E10-12b",
+          "title": "Đồng thời trên cùng đơn và lỗi giữa giao dịch",
+          "role": "QA",
+          "acceptance": [
+            "Cùng một đơn bấm đồng thời nhiều lần: đúng một phân bổ được tạo, các lần còn lại nhận ORDER_NOT_OPEN hoặc xung đột; trạng thái đơn không bị ghi đè về BUSINESS_REVIEW (GAP-29).",
+            "Ép lỗi giữa giao dịch không để lại dòng phân bổ hay trừ tồn một phần."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một bộ kịch bản đồng thời và ép lỗi trên cùng luồng phân bổ.",
+          "why_complexity": "Nhiều ca biên (bấm đôi, đơn đổi trạng thái giữa chừng, lỗi giữa giao dịch); GAP-29 chỉ rõ chỗ prototype ghi đè trạng thái.",
+          "constraint": null
+        }
+      ]
+    },
+    {
+      "id": "E10-13",
+      "title": "Đo hiệu năng cơ sở cho phân bổ, nhập logger, danh sách alarm và kiểm giờ lái",
+      "role": "QA",
+      "specs": [
+        "architecture/architecture.md §4.1, §4.2, §4.3",
+        "screens/SCR-08-01-logger-import.md §6 (dung lượng file)",
+        "GAP-06"
+      ],
+      "summary": "Viết bộ kịch bản đo thời gian đáp ứng và tải cho bốn luồng chính, đưa ra bảng số đo cơ sở (p50, p95, thời gian tối đa). Chưa có mục tiêu hiệu năng của Khách hàng nên issue này đo và báo cáo, ngưỡng đạt/không đạt chờ E10-23.",
+      "acceptance": [
+        "Kịch bản có dữ liệu cỡ lớn: đơn nhiều dòng với nhiều lô, file logger gần giới hạn 5 MB, vài nghìn alarm, tài xế có lịch sử một năm.",
+        "Mỗi lần chạy xuất báo cáo gồm p50, p95, tối đa và tỉ lệ lỗi theo luồng; chạy lại cùng cấu hình cho kết quả cùng bậc độ lớn.",
+        "Báo cáo ghi rõ môi trường đo và không dùng làm tiêu chí đạt cho đến khi có ngưỡng ở E10-23."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một bộ kịch bản đo cho bốn luồng kèm báo cáo.",
+      "why_complexity": "Phải dựng dữ liệu cỡ lớn và môi trường đo ổn định; không có mục tiêu số nên chỉ đo cơ sở.",
+      "constraint": null,
+      "depends_on": [
+        "E10-02a",
+        "E10-02b",
+        "E10-04b",
+        "E06-01",
+        "E06-02",
+        "E06-03",
+        "E06-04",
+        "E06-05",
+        "E06-06",
+        "E06-07",
+        "E06-08",
+        "E06-09",
+        "E06-10",
+        "E06-11",
+        "E06-12",
+        "E07-01",
+        "E07-02",
+        "E07-03",
+        "E07-04",
+        "E07-05",
+        "E07-06",
+        "E07-07",
+        "E07-08",
+        "E07-09",
+        "E07-10",
+        "E07-11",
+        "E07-12",
+        "E07-13",
+        "E07-14",
+        "E07-15",
+        "E07-16",
+        "E07-17",
+        "E07-18",
+        "E07-19"
+      ]
+    },
+    {
+      "id": "E10-14",
+      "title": "Kiểm thử NFR-AUD-01: bảng chỉ thêm và audit trong cùng giao dịch",
+      "role": "QA",
+      "specs": [
+        "architecture/architecture.md §7 NFR-AUD-01",
+        "adr/ADR-005-append-only-history-reversal-entries.md",
+        "database/data-model-target.md §6",
+        "GAP-07",
+        "GAP-10",
+        "PREMISE.md D-05"
+      ],
+      "summary": "Kiểm chứng tính chất kiểm toán của hệ thống: các bảng lịch sử không sửa hoặc xóa được bằng quyền của ứng dụng, và mọi thao tác ghi nhiều bước hoặc ghi audit đều nguyên tử.",
+      "acceptance": [
+        "Cả hai kiểm tra dưới đây chạy tự động trong CI và thất bại khi một bảng hay thao tác bị bỏ khỏi bảo vệ."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E10-04b"
+      ],
+      "subs": [
+        {
+          "id": "E10-14a",
+          "title": "Test hồi quy: mọi bảng chỉ-thêm đều có bảo vệ UPDATE/DELETE và đảo bằng bảng reversal",
+          "role": "QA",
+          "acceptance": [
+            "Test lấy danh sách bảng chỉ-thêm từ một danh mục duy nhất (inspections, allocations, delivery_history, lot_status_events, deviation_events, route_leg_actuals, logger_files, audit_events…) và thử update, delete bằng vai trò ứng dụng; bảng nào thiếu bảo vệ làm test đỏ.",
+            "Bảng mới được thêm vào danh mục mà thiếu hàm bảo vệ của E02-07 làm test đỏ.",
+            "Đảo một dòng delivery_history hoặc allocation chỉ thực hiện được bằng bản ghi reversal có lý do và người duyệt khác người đề xuất, và truy vấn 日付逆転 loại dòng đã đảo."
+          ],
+          "scope": 1,
+          "complexity": 3,
+          "why_scope": "Một bộ test quyền trên DB.",
+          "why_complexity": "Nhiều bảng với hai đường đảo khác nhau và ràng buộc maker-checker; từng bảng đã có test riêng ở E02 nên đây là kiểm hồi quy toàn hệ thống.",
+          "constraint": null
+        },
+        {
+          "id": "E10-14b",
+          "title": "Kiểm giao dịch: lỗi giữa chừng không để lại thay đổi nghiệp vụ hay audit lệch",
+          "role": "QA",
+          "acceptance": [
+            "Ép lỗi ở bước ghi audit hoặc bước cuối của nhập hàng, giao hàng, đổi trạng thái lô, nhập logger và công bố tuyến: không còn bản ghi nghiệp vụ nào được ghi (GAP-10).",
+            "Gửi lại một yêu cầu đã thành công cho kết quả đã lưu thay vì ghi trùng (khóa idempotency, GAP-13); cùng khóa khác nội dung trả 422.",
+            "Với mỗi thao tác thành công có đúng một bản ghi audit mang người thực hiện, vai trò và correlation ID."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một bộ test ép lỗi trên năm luồng ghi.",
+          "why_complexity": "Phải ép lỗi đúng điểm trong năm luồng và đối chiếu trạng thái DB; helper audit và idempotency đã có test riêng ở E02-12 nên đây là kiểm đầu cuối.",
+          "constraint": null
+        }
+      ]
+    },
+    {
+      "id": "E10-15",
+      "title": "Kiểm NFR-SEC trong CI: rà phụ thuộc và log không lộ dữ liệu nhạy cảm",
+      "role": "DevOps",
+      "specs": [
+        "architecture/architecture.md §7 NFR-SEC-03, §6 'Bí mật / cấu hình'",
+        "PREMISE.md D-07"
+      ],
+      "summary": "Thêm vào CI hai kiểm tra bảo mật: rà lỗ hổng phụ thuộc và test log không chứa mật khẩu, token hay dữ liệu cá nhân. Bước quét bí mật của E01-02c được xác nhận hoạt động bằng một pull request thử.",
+      "acceptance": [
+        "Phụ thuộc có lỗ hổng mức cao hoặc nghiêm trọng làm bước rà thất bại, ngoại lệ phải ghi lý do và thời hạn trong một file riêng.",
+        "Test chạy các luồng đăng nhập, nhập logger, phân bổ và kiểm log đầu ra: không chứa token, mật khẩu hay trường định danh cá nhân.",
+        "Pull request thử có khóa bí mật giả bị chặn bởi bước quét của E01-02c."
+      ],
+      "scope": 2,
+      "complexity": 2,
+      "why_scope": "Hai bước kiểm trong một pipeline CI.",
+      "why_complexity": "Cấu hình theo khuôn có sẵn của công cụ, chỉ có vài nhánh ngoại lệ có thời hạn.",
+      "constraint": null,
+      "depends_on": [
+        "E01-03"
+      ]
+    },
+    {
+      "id": "E10-16",
+      "title": "Kiểm NFR-LOC-01: giao diện tiếng Nhật và thời gian theo JST",
+      "role": "QA",
+      "specs": [
+        "architecture/architecture.md §7 NFR-LOC-01",
+        "screens/SCR-08-01-logger-import.md §6",
+        "screens/SCR-07-03-route-publish.md §6"
+      ],
+      "summary": "Kiểm tự động rằng 8 màn lõi dùng tiếng Nhật, không hiện mã lỗi thô tiếng Anh, và mọi ngày giờ hiển thị và tính toán theo JST với dữ liệu lưu dạng timestamptz.",
+      "acceptance": [
+        "Thẻ html có lang='ja'; quét văn bản hiện trên 8 màn khi ép từng mã lỗi API: không có chuỗi mã thô như UNKNOWN_LOGGER, ALREADY_PUBLISHED, CONFLICT.",
+        "Test với TZ máy chủ khác nhau (UTC, JST, múi giờ khác) cho cùng ngày giờ hiển thị và cùng ngày nghiệp vụ (ngày giao, ngày tuyến).",
+        "Mọi cột thời điểm trong schema là timestamptz; bước kiểm schema thất bại khi có cột timestamp không múi giờ."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một bộ test tự động quét 8 màn và schema.",
+      "why_complexity": "Phải đồng bộ kiểm giao diện, tầng API và schema DB; nhiều ca múi giờ.",
+      "constraint": null,
+      "depends_on": [
+        "E10-04a",
+        "E03-09",
+        "E04-04",
+        "E04-05",
+        "E05-04",
+        "E05-05",
+        "E06-11",
+        "E06-12",
+        "E07-13",
+        "E07-14",
+        "E07-15",
+        "E07-16",
+        "E08-17",
+        "E08-18",
+        "E09-05"
+      ]
+    },
+    {
+      "id": "E10-17",
+      "title": "Kiểm NFR-ACC-01: quét trợ năng tự động và kiểm bàn phím trên 8 màn lõi",
+      "role": "QA",
+      "specs": [
+        "architecture/architecture.md §7 NFR-ACC-01",
+        "screens/SCR-07-02-driver-hours-check.md §9",
+        "screens/SCR-08-02-alarm-queue.md §9"
+      ],
+      "summary": "Chạy công cụ kiểm trợ năng tự động trên 8 màn lõi ở các trạng thái chính, kiểm thao tác bàn phím cho luồng chính và xuất báo cáo trợ năng. Chuẩn mục tiêu chưa được chốt (E10-23) nên dùng bộ luật mặc định của công cụ và ghi rõ trong báo cáo.",
+      "acceptance": [
+        "Quét tự động 8 màn không còn lỗi mức nghiêm trọng hoặc cao theo bộ luật đã ghi trong báo cáo; lỗi còn lại có danh sách kèm lý do.",
+        "Luồng chính của từng màn (ví dụ nhập logger, ghi nhận review, công bố tuyến, phân bổ) hoàn thành chỉ bằng bàn phím và focus không bị mất sau khi tải lại dữ liệu.",
+        "Báo cáo trợ năng được xuất ở mỗi lần chạy và lưu làm tài liệu của CI."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một bộ test tự động trên 8 màn kèm báo cáo.",
+      "why_complexity": "Nhiều trạng thái màn và luồng bàn phím cần đồng bộ với giao diện của các epic khác; tiêu chuẩn chưa rõ.",
+      "constraint": null,
+      "depends_on": [
+        "E10-04a",
+        "E03-09",
+        "E04-04",
+        "E04-05",
+        "E05-04",
+        "E05-05",
+        "E06-11",
+        "E06-12",
+        "E07-13",
+        "E07-14",
+        "E07-15",
+        "E07-16",
+        "E08-17",
+        "E08-18",
+        "E09-05"
+      ]
+    },
+    {
+      "id": "E10-18",
+      "title": "Log JSON có cấu trúc và kiểm chứng truy vết correlation ID từ API tới DB",
+      "role": "BE",
+      "specs": [
+        "architecture/architecture.md §7 NFR-OPS-01, §6 'Quan sát'",
+        "database/data-model-target.md §4.8 audit_events",
+        "GAP-16"
+      ],
+      "summary": "Chuẩn hóa log của ứng dụng thành JSON có cấu trúc dùng correlation ID do E01-06 cấp, và viết kiểm thử xuyên suốt chứng minh một sự cố truy được từ request tới các dòng log, bản ghi audit_events (E02-12) và trường decision của phân bổ (E02-11b).",
+      "acceptance": [
+        "Mọi log của ứng dụng là JSON có thời gian (JST kèm offset), mức, correlation ID, đường dẫn, mã người dùng (không phải thông tin cá nhân) và thời gian xử lý; lỗi không bắt được ghi log mức lỗi kèm correlation ID, không lộ nội dung nhạy cảm.",
+        "Test đầu cuối: một request phân bổ có correlation ID xuất hiện trong mọi dòng log của request, trong bản ghi audit_events và trong decision của phân bổ; tra theo ID đó ra đủ ba nơi.",
+        "Request mang sẵn header correlation ID thì ID được giữ nguyên xuyên suốt, không sinh ID khác."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E01-06",
+        "E02-11",
+        "E02-12"
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một lớp log kèm một bộ kiểm thử xuyên tầng.",
+      "why_complexity": "Cần đồng bộ với mọi tầng (API, giao dịch DB, audit) và không làm lộ dữ liệu nhạy cảm; phần sinh và truyền ID đã có ở E01-06."
+    },
+    {
+      "id": "E10-19",
+      "title": "Metrics nghiệp vụ, cảnh báo và bảng điều khiển vận hành",
+      "role": "DevOps",
+      "specs": [
+        "architecture/architecture.md §7 NFR-OPS-01, §6 'Quan sát'",
+        "rules/business-rules.md §3 BR-TP-07",
+        "screens/SCR-08-02-alarm-queue.md"
+      ],
+      "summary": "Xuất metrics của các luồng chính của hệ thống, đặt luật cảnh báo cho tình huống cần người xử lý và dựng bảng điều khiển để vận hành thấy ngay tình trạng.",
+      "acceptance": [
+        "Mỗi metric ở phần dưới có trên bảng điều khiển và có ít nhất một luật cảnh báo hoặc lý do rõ ràng vì sao không cần."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E10-18",
+        "E01-02"
+      ],
+      "subs": [
+        {
+          "id": "E10-19a",
+          "title": "Xuất metrics của luồng alarm, nhập logger, phân bổ, công bố tuyến và API",
+          "role": "BE",
+          "acceptance": [
+            "Có metric: số alarm chưa review và số quá hạn SLA, tuổi alarm quá hạn lớn nhất, số lần nhập logger theo kết quả (thành công, trùng, từ chối), số xung đột phân bổ, số lần công bố tuyến bị khóa, tỉ lệ lỗi 5xx và thời gian đáp ứng p95 theo API.",
+            "Giá trị metric của alarm khớp số hiển thị ở SCR-08-02 trên bộ dữ liệu thử.",
+            "Metric không chứa nhãn là dữ liệu cá nhân hay mã khách."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một nhóm bộ đếm và thước đo cắm vào các luồng đã có.",
+          "why_complexity": "Cần cắm vào nhiều module khác nhau mà không đổi hành vi, danh sách metric là giả định (xem spec_gaps).",
+          "constraint": null
+        },
+        {
+          "id": "E10-19b",
+          "title": "Luật cảnh báo và bảng điều khiển vận hành",
+          "role": "DevOps",
+          "acceptance": [
+            "Có luật cảnh báo cho: alarm quá hạn SLA tồn tại quá một khoảng cấu hình, nhập logger thất bại liên tiếp, tỉ lệ 5xx vượt ngưỡng cấu hình, xung đột phân bổ tăng đột biến.",
+            "Mỗi cảnh báo có tên, mức độ, đường dẫn tới mục runbook của E10-20, và kênh nhận do cấu hình; bắn thử một cảnh báo trong môi trường test thành công.",
+            "Bảng điều khiển hiện các metric của E10-19a theo thời gian."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Một nhóm luật cảnh báo và một bảng điều khiển.",
+          "why_complexity": "Cấu hình theo khuôn có sẵn của công cụ quan sát; ngưỡng và kênh nhận chờ vận hành chốt.",
+          "constraint": null
+        }
+      ]
+    },
+    {
+      "id": "E10-20",
+      "title": "Runbook vận hành cho các cảnh báo chính",
+      "role": "DevOps",
+      "specs": [
+        "architecture/architecture.md §6 'Quan sát', §7 NFR-OPS-01",
+        "adr/ADR-008-logger-csv-import-hash-dedup.md",
+        "rules/business-rules.md §3 BR-TP-07"
+      ],
+      "summary": "Viết runbook ngắn cho từng cảnh báo của E10-19b: alarm quá hạn SLA, nhập logger thất bại hoặc trùng, tỉ lệ lỗi cao, xung đột phân bổ, tuyến bị khóa công bố bất thường. Mỗi mục nêu cách kiểm, nguyên nhân thường gặp và người cần báo.",
+      "acceptance": [
+        "Mỗi luật cảnh báo của E10-19b có một mục runbook với các bước kiểm cụ thể (truy theo correlation ID, kiểm bảng nào, kiểm log nào).",
+        "Một người chưa tham gia dự án làm theo runbook xử lý được một sự cố giả lập mà không cần hỏi thêm."
+      ],
+      "scope": 2,
+      "complexity": 1,
+      "why_scope": "Một tài liệu cho năm nhóm sự cố.",
+      "why_complexity": "Viết tài liệu theo khuôn, không có logic phức tạp.",
+      "constraint": null,
+      "depends_on": [
+        "E10-19"
+      ]
+    },
+    {
+      "id": "E10-21",
+      "title": "Chuẩn bị UAT: kịch bản, dữ liệu và tiêu chí chấp nhận cho 8 màn lõi",
+      "role": "BA",
+      "specs": [
+        "rules/business-rules.md §8",
+        "permissions/permissions-matrix.md",
+        "screens/screen-flow.md",
+        "PREMISE.md §2"
+      ],
+      "summary": "Soạn bộ kịch bản UAT cho Khách hàng: mỗi kịch bản gắn một vai trò, các bước trên màn, dữ liệu cần dùng từ bộ dữ liệu thử và kết quả mong đợi lấy từ test case của business-rules §8; kèm checklist môi trường và mẫu ghi nhận lỗi. Chỉ chuẩn bị, chưa tiến hành UAT.",
+      "acceptance": [
+        "Mỗi màn lõi có ít nhất một kịch bản đầu cuối cho vai trò chính của màn, tham chiếu mã test case và dữ liệu thử cụ thể.",
+        "Có tiêu chí chấp nhận và mẫu ghi nhận lỗi/mức độ; các điểm còn chờ Khách hàng (đánh dấu [Giả định Qnn] trong spec) được liệt kê để xác nhận trong buổi UAT."
+      ],
+      "scope": 2,
+      "complexity": 2,
+      "why_scope": "Một bộ tài liệu kịch bản cho 8 màn.",
+      "why_complexity": "Nhiều kịch bản có nguồn rõ, có vài nhánh chờ Khách hàng xác nhận.",
+      "constraint": null,
+      "depends_on": [
+        "E10-02a",
+        "E10-02b"
+      ]
+    },
+    {
+      "id": "E10-22",
+      "title": "Ma trận truy vết test case mẫu tới test tự động và kiểm trong CI",
+      "role": "QA",
+      "specs": [
+        "rules/business-rules.md §8 (TC-AL, TC-WN, TC-TP, TC-TR, TC-DH) và mục 'Chưa có test trong prototype'"
+      ],
+      "summary": "Tạo bảng ánh xạ mỗi mã test case của business-rules §8 sang test tự động thực hiện nó (đơn vị hoặc E2E), và một script trong CI thất bại khi có mã test case chưa có test hoặc test trỏ tới mã không tồn tại. Bảng nêu rõ các ca spec ghi là chưa có test ở bản mẫu.",
+      "acceptance": [
+        "Script CI liệt kê mã TC chưa có test và thất bại khi còn mã chưa phủ ngoài danh sách ngoại lệ có lý do.",
+        "Các ca chưa có test ở bản mẫu (TC-TP-01 biên nhiệt, TC-AL-15, biên 240 phút/13h/15h, 賞味期限 kết hợp ONE_THIRD, TC-DH-07a…07g) đều có test ở epic tương ứng và được trỏ tới trong bảng.",
+        "TC-DH-08 (tháng, năm, làm thêm, 2 tuần) nằm trong danh sách ngoại lệ có lý do chờ E08-20 cho đến khi có dữ liệu thực tế."
+      ],
+      "scope": 2,
+      "complexity": 2,
+      "why_scope": "Một bảng ánh xạ và một script kiểm tra.",
+      "why_complexity": "Cần quy ước gắn mã test case vào tên test; các nhánh đơn giản.",
+      "constraint": null,
+      "depends_on": [
+        "E10-01"
+      ]
+    },
+    {
+      "id": "E10-23",
+      "title": "Chốt với Khách hàng các số đo NFR chưa có: hiệu năng, khả dụng, trợ năng, kênh cảnh báo",
+      "role": "BA",
+      "specs": [
+        "architecture/architecture.md §6 'Sao lưu/DR', §7",
+        "PREMISE.md §7"
+      ],
+      "summary": "Hỏi và chốt: mục tiêu hiệu năng (thời gian đáp ứng p95, khối lượng) cho phân bổ, nhập logger, danh sách alarm; mục tiêu khả dụng và sao lưu/khôi phục (NFR-AVL/BCP); chuẩn trợ năng áp dụng cho NFR-ACC-01; kênh nhận cảnh báo vận hành và người trực; ngưỡng coverage.",
+      "acceptance": [
+        "Mỗi hạng mục có giá trị hoặc quyết định bằng văn bản của Khách hàng; giá trị hiệu năng chuyển thành ngưỡng đạt/không đạt trong E10-13.",
+        "Chuẩn trợ năng được chốt và cập nhật vào E10-17; kênh cảnh báo được đưa vào cấu hình của E10-19b."
+      ],
+      "scope": 2,
+      "complexity": 1,
+      "why_scope": "Một đầu mối làm việc với khách về năm nhóm câu hỏi.",
+      "why_complexity": "Việc hỏi và ghi chép, không có logic phức tạp; tiến độ phụ thuộc phản hồi của khách.",
+      "constraint": null,
+      "depends_on": []
+    }
+  ],
+  "not_covered": [
+    {
+      "spec": "architecture/architecture.md §6 'Sao lưu/DR' và NFR-AVL/BCP",
+      "reason": "Kiến trúc ghi là ngoài phạm vi file này và không có số đo; E10-23 chỉ hỏi Khách hàng, chưa có issue dựng sao lưu hay kiểm khôi phục."
+    },
+    {
+      "spec": "Thực hiện UAT với Khách hàng",
+      "reason": "Epic chỉ chuẩn bị kịch bản, dữ liệu và tiêu chí (E10-21); buổi UAT thuộc kế hoạch dự án."
+    },
+    {
+      "spec": "Test E2E cho 47 màn không có screen spec chi tiết",
+      "reason": "PREMISE §2 chỉ thiết kế chi tiết 8 màn lõi."
+    },
+    {
+      "spec": "Test đơn vị của các hàm quy tắc (phân bổ, nhiệt, giờ lái)",
+      "reason": "Nằm trong issue của từng epic (E06, E07, E08), theo quy tắc test là một phần của issue."
+    },
+    {
+      "spec": "Kiểm thử tích hợp ERP, IdP, mail relay, dịch vụ bản đồ, archive (IF-ERP-01, IF-IDP-01, IF-MAIL-01, IF-MAP-01, IF-ARCH-01)",
+      "reason": "Chưa có spec chi tiết ngoài bảng điểm tích hợp; thuộc epic tích hợp tương ứng."
+    },
+    {
+      "spec": "Kiểm thử thâm nhập và rà soát bảo mật bởi bên thứ ba",
+      "reason": "Spec không yêu cầu; E10-15 chỉ có kiểm tự động trong CI."
+    },
+    {
+      "spec": "Kiểm thử trên thiết bị dùng chung ở cửa nhập/xuất và thiết bị tài xế",
+      "reason": "Các màn dành cho thiết bị này (F11-03, F06-02) chưa có spec chi tiết."
+    },
+    {
+      "spec": "Kiểm thử di chuyển dữ liệu (FN-13)",
+      "reason": "data-model-target §7 liệt kê là chưa thiết kế chi tiết."
+    }
+  ],
+  "spec_gaps": [
+    {
+      "spec": "architecture/architecture.md §7 và §6 'Sao lưu/DR'",
+      "gap": "Bảng NFR chỉ nêu SEC, AUD, OPS, LOC, ACC dạng mô tả; không có số đo hiệu năng, khả dụng hay thời gian khôi phục, và NFR-ACC-01 không nêu chuẩn cụ thể.",
+      "handling": "tạo issue làm rõ",
+      "note": "E10-23. Trong lúc chờ, E10-13 chỉ đo cơ sở không đặt ngưỡng đạt, E10-17 dùng bộ luật mặc định của công cụ quét."
+    },
+    {
+      "spec": "rules/business-rules.md §8 (TC-AL, TC-DH và seed theo ngày D)",
+      "gap": "Kết quả mong đợi tính theo ngày chạy D và mốc 15 phút của alarm, nhưng spec chỉ nói tầng API đọc đồng hồ, không nêu cách thay đồng hồ khi test.",
+      "handling": "giả định",
+      "note": "Giả định tầng API dùng một nguồn thời gian thay được ở môi trường test và không có ở môi trường vận hành (E10-04a)."
+    },
+    {
+      "spec": "rules/business-rules.md §8.4 TC-DH-08",
+      "gap": "Ca tháng/năm/làm thêm/2 tuần chỉ nêu 'vượt giá trị §4', không có đầu vào và kết quả mong đợi cụ thể, và cần giờ thực tế (F07-07).",
+      "handling": "để mở",
+      "note": "E10-22 đưa TC-DH-08 vào danh sách ngoại lệ cho đến khi E08-20 chốt nguồn dữ liệu; E2E của các giới hạn dài hạn sẽ bổ sung sau."
+    },
+    {
+      "spec": "rules/business-rules.md §8 và repo bản mẫu (supabase/seed.sql)",
+      "gap": "Spec chỉ tóm tắt dữ liệu seed qua test case; số liệu đầy đủ (lô, hợp đồng, tuyến) nằm trong bản mẫu.",
+      "handling": "giả định",
+      "note": "E10-02 dựng lại seed theo cấu trúc và kết quả mong đợi của bảng test case, dùng bản mẫu làm tham chiếu."
+    },
+    {
+      "spec": "architecture/architecture.md §7 NFR-OPS-01 (F11-11)",
+      "gap": "Chỉ nêu metrics, log có cấu trúc, trace, alert, runbook chung chung; không có danh sách metric, ngưỡng cảnh báo hay kênh nhận.",
+      "handling": "giả định",
+      "note": "Danh sách metric ở E10-19a suy từ các luồng nghiệp vụ của epic E04–E08; ngưỡng và kênh nhận chốt ở E10-23."
+    },
+    {
+      "spec": "PREMISE.md §2 và screens/screen-flow.md",
+      "gap": "Bộ thiết kế không có kế hoạch UAT hay tiêu chí chấp nhận của Khách hàng.",
+      "handling": "giả định",
+      "note": "E10-21 lấy kết quả mong đợi của test case §8 làm tiêu chí chấp nhận ban đầu và liệt kê các điểm [Giả định Qnn] chờ xác nhận."
+    },
+    {
+      "spec": "architecture/architecture.md §6 'Quan sát' và backlog E01",
+      "gap": "Kiến trúc nêu metrics, trace, alert, runbook nhưng nền tảng E01 không có issue dựng hạ tầng thu thập metrics và cảnh báo.",
+      "handling": "giả định",
+      "note": "E10-19 giả định dùng dịch vụ quan sát có sẵn của nền tảng AWS trên hạ tầng E01; nếu cần dựng riêng thì bổ sung issue ở E01."
+    }
+  ]
+}

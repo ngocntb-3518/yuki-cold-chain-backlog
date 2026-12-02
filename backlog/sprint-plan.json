@@ -1,0 +1,966 @@
+{
+  "team": {
+    "BE": [
+      "Dev BE-1",
+      "Dev BE-2",
+      "Dev BE-3"
+    ],
+    "FE": [
+      "Dev FE-1"
+    ],
+    "DB": [
+      "Dev DB-1",
+      "Dev DB-2"
+    ],
+    "QA": [
+      "QA-1"
+    ],
+    "DevOps": [
+      "DevOps-1"
+    ],
+    "BA": [
+      "BA-1"
+    ]
+  },
+  "hours_per_person_sprint": 60,
+  "sprints": [
+    {
+      "name": "Sprint 1",
+      "start": "2026-12-07",
+      "end": "2026-12-18",
+      "hours": 414,
+      "swp": 69,
+      "leaves": 33
+    },
+    {
+      "name": "Sprint 2",
+      "start": "2026-12-21",
+      "end": "2027-01-01",
+      "hours": 366,
+      "swp": 61,
+      "leaves": 21
+    },
+    {
+      "name": "Sprint 3",
+      "start": "2027-01-04",
+      "end": "2027-01-15",
+      "hours": 378,
+      "swp": 63,
+      "leaves": 24
+    },
+    {
+      "name": "Sprint 4",
+      "start": "2027-01-18",
+      "end": "2027-01-29",
+      "hours": 336,
+      "swp": 56,
+      "leaves": 18
+    },
+    {
+      "name": "Sprint 5",
+      "start": "2027-02-01",
+      "end": "2027-02-12",
+      "hours": 348,
+      "swp": 58,
+      "leaves": 17
+    },
+    {
+      "name": "Sprint 6",
+      "start": "2027-02-15",
+      "end": "2027-02-26",
+      "hours": 360,
+      "swp": 60,
+      "leaves": 20
+    },
+    {
+      "name": "Sprint 7",
+      "start": "2027-03-01",
+      "end": "2027-03-12",
+      "hours": 276,
+      "swp": 46,
+      "leaves": 15
+    },
+    {
+      "name": "Sprint 8",
+      "start": "2027-03-15",
+      "end": "2027-03-26",
+      "hours": 288,
+      "swp": 48,
+      "leaves": 18
+    },
+    {
+      "name": "Sprint 9",
+      "start": "2027-03-29",
+      "end": "2027-04-09",
+      "hours": 144,
+      "swp": 24,
+      "leaves": 9
+    },
+    {
+      "name": "Sprint 10",
+      "start": "2027-04-12",
+      "end": "2027-04-23",
+      "hours": 72,
+      "swp": 12,
+      "leaves": 4
+    },
+    {
+      "name": "Sprint 11",
+      "start": "2027-04-26",
+      "end": "2027-05-07",
+      "hours": 54,
+      "swp": 9,
+      "leaves": 3
+    },
+    {
+      "name": "Sprint 12",
+      "start": "2027-05-10",
+      "end": "2027-05-21",
+      "hours": 54,
+      "swp": 9,
+      "leaves": 3
+    }
+  ],
+  "sprint1": {
+    "committed_hours": 414,
+    "committed_swp": 69,
+    "snapshot_day": 8,
+    "status": {
+      "E01-01a": "Done",
+      "E01-01b": "Done",
+      "E01-02a": "Done",
+      "E01-04a": "Done",
+      "E01-04b": "Done",
+      "E01-06": "Done",
+      "E02-01": "Done",
+      "E02-13": "Done",
+      "E03-01a": "Done",
+      "E03-01b": "Done",
+      "E04-01a": "Done",
+      "E04-01b": "Done",
+      "E04-07": "Done",
+      "E05-01": "Done",
+      "E05-07": "Done",
+      "E06-02": "Done",
+      "E06-03": "Done",
+      "E06-05": "Done",
+      "E06-13": "Done",
+      "E07-02": "In Progress",
+      "E07-03": "In Progress",
+      "E07-09": "Todo",
+      "E07-10": "Todo",
+      "E07-13": "Todo",
+      "E07-20": "Blocked",
+      "E08-19": "Todo",
+      "E08-20": "Todo",
+      "E09-06": "Todo",
+      "E10-03": "Todo",
+      "E10-23": "Todo",
+      "E01-07a": "Todo",
+      "E01-07b": "Todo",
+      "E02-02": "Todo"
+    },
+    "blocked": "E07-20",
+    "burndown": [
+      {
+        "day": 0,
+        "ideal": 414.0,
+        "actual": 414
+      },
+      {
+        "day": 1,
+        "ideal": 372.6,
+        "actual": 396
+      },
+      {
+        "day": 2,
+        "ideal": 331.2,
+        "actual": 366
+      },
+      {
+        "day": 3,
+        "ideal": 289.8,
+        "actual": 330
+      },
+      {
+        "day": 4,
+        "ideal": 248.4,
+        "actual": 288
+      },
+      {
+        "day": 5,
+        "ideal": 207.0,
+        "actual": 252
+      },
+      {
+        "day": 6,
+        "ideal": 165.6,
+        "actual": 216
+      },
+      {
+        "day": 7,
+        "ideal": 124.2,
+        "actual": 174
+      },
+      {
+        "day": 8,
+        "ideal": 82.8,
+        "actual": 150
+      }
+    ],
+    "day_productivity": [
+      0.5,
+      0.9,
+      1.0,
+      0.9,
+      0.8,
+      0.7,
+      1.0,
+      0.85,
+      0.9,
+      0.9
+    ]
+  },
+  "items": {
+    "E01-01a": {
+      "sprint": 1,
+      "assignee": "DevOps-1"
+    },
+    "E01-01b": {
+      "sprint": 1,
+      "assignee": "DevOps-1"
+    },
+    "E01-02a": {
+      "sprint": 1,
+      "assignee": "DevOps-1"
+    },
+    "E01-02b": {
+      "sprint": 2,
+      "assignee": "DevOps-1"
+    },
+    "E01-02c": {
+      "sprint": 2,
+      "assignee": "DevOps-1"
+    },
+    "E01-03": {
+      "sprint": 2,
+      "assignee": "DevOps-1"
+    },
+    "E01-04a": {
+      "sprint": 1,
+      "assignee": "Dev BE-1"
+    },
+    "E01-04b": {
+      "sprint": 1,
+      "assignee": "Dev BE-2"
+    },
+    "E01-05a": {
+      "sprint": 5,
+      "assignee": "Dev BE-1"
+    },
+    "E01-05b": {
+      "sprint": 5,
+      "assignee": "Dev BE-2"
+    },
+    "E01-06": {
+      "sprint": 1,
+      "assignee": "Dev BE-3"
+    },
+    "E01-07a": {
+      "sprint": 1,
+      "assignee": "Dev DB-2"
+    },
+    "E01-07b": {
+      "sprint": 1,
+      "assignee": "Dev DB-1"
+    },
+    "E02-01": {
+      "sprint": 1,
+      "assignee": "Dev DB-1"
+    },
+    "E02-02": {
+      "sprint": 1,
+      "assignee": "Dev DB-2"
+    },
+    "E02-03a": {
+      "sprint": 2,
+      "assignee": "Dev DB-2"
+    },
+    "E02-03b": {
+      "sprint": 3,
+      "assignee": "Dev BE-2"
+    },
+    "E02-04": {
+      "sprint": 2,
+      "assignee": "Dev DB-1"
+    },
+    "E02-05a": {
+      "sprint": 2,
+      "assignee": "Dev DB-2"
+    },
+    "E02-05b": {
+      "sprint": 2,
+      "assignee": "Dev BE-1"
+    },
+    "E02-06": {
+      "sprint": 2,
+      "assignee": "Dev DB-1"
+    },
+    "E02-07a": {
+      "sprint": 2,
+      "assignee": "Dev DB-2"
+    },
+    "E02-07b": {
+      "sprint": 2,
+      "assignee": "Dev DB-2"
+    },
+    "E02-08": {
+      "sprint": 3,
+      "assignee": "Dev DB-1"
+    },
+    "E02-09a": {
+      "sprint": 3,
+      "assignee": "Dev DB-2"
+    },
+    "E02-09b": {
+      "sprint": 3,
+      "assignee": "Dev DB-1"
+    },
+    "E02-09c": {
+      "sprint": 3,
+      "assignee": "Dev DB-2"
+    },
+    "E02-10a": {
+      "sprint": 5,
+      "assignee": "Dev DB-2"
+    },
+    "E02-10b": {
+      "sprint": 5,
+      "assignee": "Dev DB-1"
+    },
+    "E02-11a": {
+      "sprint": 3,
+      "assignee": "Dev DB-2"
+    },
+    "E02-11b": {
+      "sprint": 3,
+      "assignee": "Dev DB-1"
+    },
+    "E02-12a": {
+      "sprint": 4,
+      "assignee": "Dev DB-1"
+    },
+    "E02-12b": {
+      "sprint": 3,
+      "assignee": "Dev BE-3"
+    },
+    "E02-13": {
+      "sprint": 1,
+      "assignee": "BA-1"
+    },
+    "E03-01a": {
+      "sprint": 1,
+      "assignee": "Dev DB-2"
+    },
+    "E03-01b": {
+      "sprint": 1,
+      "assignee": "Dev DB-1"
+    },
+    "E03-02a": {
+      "sprint": 2,
+      "assignee": "Dev BE-1"
+    },
+    "E03-02b": {
+      "sprint": 2,
+      "assignee": "Dev BE-2"
+    },
+    "E03-03a": {
+      "sprint": 2,
+      "assignee": "Dev BE-3"
+    },
+    "E03-03b": {
+      "sprint": 2,
+      "assignee": "Dev BE-2"
+    },
+    "E03-04a": {
+      "sprint": 5,
+      "assignee": "Dev BE-3"
+    },
+    "E03-04b": {
+      "sprint": 5,
+      "assignee": "Dev BE-1"
+    },
+    "E03-05a": {
+      "sprint": 5,
+      "assignee": "Dev DB-1"
+    },
+    "E03-05b": {
+      "sprint": 5,
+      "assignee": "Dev DB-2"
+    },
+    "E03-06a": {
+      "sprint": 5,
+      "assignee": "Dev DB-1"
+    },
+    "E03-06b": {
+      "sprint": 5,
+      "assignee": "Dev BE-2"
+    },
+    "E03-07a": {
+      "sprint": 5,
+      "assignee": "Dev BE-3"
+    },
+    "E03-07b": {
+      "sprint": 5,
+      "assignee": "Dev FE-1"
+    },
+    "E03-08": {
+      "sprint": 5,
+      "assignee": "Dev BE-1"
+    },
+    "E03-09": {
+      "sprint": 5,
+      "assignee": "Dev FE-1"
+    },
+    "E04-01a": {
+      "sprint": 1,
+      "assignee": "Dev BE-1"
+    },
+    "E04-01b": {
+      "sprint": 1,
+      "assignee": "Dev BE-2"
+    },
+    "E04-02a": {
+      "sprint": 4,
+      "assignee": "Dev DB-1"
+    },
+    "E04-02b": {
+      "sprint": 5,
+      "assignee": "Dev BE-2"
+    },
+    "E04-03": {
+      "sprint": 3,
+      "assignee": "Dev BE-1"
+    },
+    "E04-04a": {
+      "sprint": 5,
+      "assignee": "Dev FE-1"
+    },
+    "E04-04b": {
+      "sprint": 6,
+      "assignee": "Dev FE-1"
+    },
+    "E04-04c": {
+      "sprint": 5,
+      "assignee": "Dev FE-1"
+    },
+    "E04-05": {
+      "sprint": 6,
+      "assignee": "Dev FE-1"
+    },
+    "E04-06": {
+      "sprint": 3,
+      "assignee": "Dev BE-2"
+    },
+    "E04-07": {
+      "sprint": 1,
+      "assignee": "BA-1"
+    },
+    "E05-01": {
+      "sprint": 1,
+      "assignee": "Dev BE-3"
+    },
+    "E05-02a": {
+      "sprint": 4,
+      "assignee": "Dev DB-2"
+    },
+    "E05-02b": {
+      "sprint": 3,
+      "assignee": "Dev BE-3"
+    },
+    "E05-03a": {
+      "sprint": 6,
+      "assignee": "Dev BE-1"
+    },
+    "E05-03b": {
+      "sprint": 6,
+      "assignee": "Dev BE-2"
+    },
+    "E05-04a": {
+      "sprint": 4,
+      "assignee": "Dev FE-1"
+    },
+    "E05-04b": {
+      "sprint": 4,
+      "assignee": "Dev FE-1"
+    },
+    "E05-05": {
+      "sprint": 6,
+      "assignee": "Dev FE-1"
+    },
+    "E05-06a": {
+      "sprint": 3,
+      "assignee": "Dev BE-2"
+    },
+    "E05-06b": {
+      "sprint": 2,
+      "assignee": "Dev FE-1"
+    },
+    "E05-07": {
+      "sprint": 1,
+      "assignee": "BA-1"
+    },
+    "E06-01a": {
+      "sprint": 6,
+      "assignee": "Dev BE-3"
+    },
+    "E06-01b": {
+      "sprint": 6,
+      "assignee": "Dev BE-1"
+    },
+    "E06-02": {
+      "sprint": 1,
+      "assignee": "Dev BE-1"
+    },
+    "E06-03": {
+      "sprint": 1,
+      "assignee": "Dev BE-2"
+    },
+    "E06-04a": {
+      "sprint": 3,
+      "assignee": "Dev BE-1"
+    },
+    "E06-04b": {
+      "sprint": 3,
+      "assignee": "Dev BE-3"
+    },
+    "E06-05": {
+      "sprint": 1,
+      "assignee": "Dev BE-3"
+    },
+    "E06-06": {
+      "sprint": 3,
+      "assignee": "Dev BE-2"
+    },
+    "E06-07a": {
+      "sprint": 6,
+      "assignee": "Dev BE-3"
+    },
+    "E06-07b": {
+      "sprint": 6,
+      "assignee": "Dev BE-2"
+    },
+    "E06-08": {
+      "sprint": 6,
+      "assignee": "Dev BE-1"
+    },
+    "E06-09a": {
+      "sprint": 6,
+      "assignee": "Dev DB-1"
+    },
+    "E06-09b": {
+      "sprint": 6,
+      "assignee": "Dev BE-3"
+    },
+    "E06-10a": {
+      "sprint": 6,
+      "assignee": "Dev DB-2"
+    },
+    "E06-10b": {
+      "sprint": 6,
+      "assignee": "Dev BE-2"
+    },
+    "E06-11a": {
+      "sprint": 6,
+      "assignee": "Dev FE-1"
+    },
+    "E06-11b": {
+      "sprint": 7,
+      "assignee": "Dev FE-1"
+    },
+    "E06-12a": {
+      "sprint": 7,
+      "assignee": "Dev FE-1"
+    },
+    "E06-12b": {
+      "sprint": 8,
+      "assignee": "Dev FE-1"
+    },
+    "E06-13": {
+      "sprint": 1,
+      "assignee": "BA-1"
+    },
+    "E07-01": {
+      "sprint": 3,
+      "assignee": "Dev DB-1"
+    },
+    "E07-02": {
+      "sprint": 1,
+      "assignee": "Dev BE-2"
+    },
+    "E07-03": {
+      "sprint": 1,
+      "assignee": "Dev BE-1"
+    },
+    "E07-04": {
+      "sprint": 3,
+      "assignee": "Dev BE-1"
+    },
+    "E07-05": {
+      "sprint": 4,
+      "assignee": "Dev BE-1"
+    },
+    "E07-06": {
+      "sprint": 4,
+      "assignee": "Dev BE-2"
+    },
+    "E07-07a": {
+      "sprint": 7,
+      "assignee": "Dev BE-1"
+    },
+    "E07-07b": {
+      "sprint": 7,
+      "assignee": "Dev BE-2"
+    },
+    "E07-08": {
+      "sprint": 7,
+      "assignee": "Dev BE-3"
+    },
+    "E07-09": {
+      "sprint": 1,
+      "assignee": "Dev BE-3"
+    },
+    "E07-10": {
+      "sprint": 1,
+      "assignee": "Dev DB-2"
+    },
+    "E07-11": {
+      "sprint": 7,
+      "assignee": "Dev BE-3"
+    },
+    "E07-12": {
+      "sprint": 7,
+      "assignee": "Dev BE-1"
+    },
+    "E07-13": {
+      "sprint": 1,
+      "assignee": "Dev FE-1"
+    },
+    "E07-14": {
+      "sprint": 8,
+      "assignee": "Dev FE-1"
+    },
+    "E07-15": {
+      "sprint": 7,
+      "assignee": "Dev FE-1"
+    },
+    "E07-16a": {
+      "sprint": 8,
+      "assignee": "Dev FE-1"
+    },
+    "E07-16b": {
+      "sprint": 9,
+      "assignee": "Dev FE-1"
+    },
+    "E07-16c": {
+      "sprint": 8,
+      "assignee": "Dev FE-1"
+    },
+    "E07-17": {
+      "sprint": 3,
+      "assignee": "Dev DB-2"
+    },
+    "E07-18": {
+      "sprint": 2,
+      "assignee": "Dev BE-3"
+    },
+    "E07-19a": {
+      "sprint": 7,
+      "assignee": "Dev BE-2"
+    },
+    "E07-19b": {
+      "sprint": 7,
+      "assignee": "Dev BE-3"
+    },
+    "E07-20": {
+      "sprint": 1,
+      "assignee": "BA-1"
+    },
+    "E08-01": {
+      "sprint": 4,
+      "assignee": "Dev BE-3"
+    },
+    "E08-02": {
+      "sprint": 4,
+      "assignee": "Dev BE-1"
+    },
+    "E08-03a": {
+      "sprint": 4,
+      "assignee": "Dev BE-2"
+    },
+    "E08-03b": {
+      "sprint": 4,
+      "assignee": "Dev BE-3"
+    },
+    "E08-03c": {
+      "sprint": 4,
+      "assignee": "Dev BE-2"
+    },
+    "E08-04": {
+      "sprint": 4,
+      "assignee": "Dev BE-1"
+    },
+    "E08-05": {
+      "sprint": 7,
+      "assignee": "Dev BE-1"
+    },
+    "E08-06": {
+      "sprint": 7,
+      "assignee": "Dev BE-2"
+    },
+    "E08-07a": {
+      "sprint": 8,
+      "assignee": "Dev BE-1"
+    },
+    "E08-07b": {
+      "sprint": 8,
+      "assignee": "Dev BE-2"
+    },
+    "E08-08a": {
+      "sprint": 8,
+      "assignee": "Dev BE-3"
+    },
+    "E08-08b": {
+      "sprint": 8,
+      "assignee": "Dev BE-3"
+    },
+    "E08-09": {
+      "sprint": 8,
+      "assignee": "Dev BE-1"
+    },
+    "E08-10": {
+      "sprint": 8,
+      "assignee": "Dev BE-2"
+    },
+    "E08-11": {
+      "sprint": 6,
+      "assignee": "Dev BE-1"
+    },
+    "E08-12a": {
+      "sprint": 8,
+      "assignee": "Dev BE-1"
+    },
+    "E08-12b": {
+      "sprint": 8,
+      "assignee": "Dev BE-2"
+    },
+    "E08-13": {
+      "sprint": 8,
+      "assignee": "Dev BE-3"
+    },
+    "E08-14": {
+      "sprint": 8,
+      "assignee": "Dev BE-2"
+    },
+    "E08-15": {
+      "sprint": 9,
+      "assignee": "Dev BE-1"
+    },
+    "E08-16": {
+      "sprint": 9,
+      "assignee": "Dev BE-2"
+    },
+    "E08-17a": {
+      "sprint": 9,
+      "assignee": "Dev FE-1"
+    },
+    "E08-17b": {
+      "sprint": 9,
+      "assignee": "Dev FE-1"
+    },
+    "E08-17c": {
+      "sprint": 9,
+      "assignee": "Dev FE-1"
+    },
+    "E08-18": {
+      "sprint": 10,
+      "assignee": "Dev FE-1"
+    },
+    "E08-19": {
+      "sprint": 1,
+      "assignee": "BA-1"
+    },
+    "E08-20": {
+      "sprint": 1,
+      "assignee": "BA-1"
+    },
+    "E09-01": {
+      "sprint": 2,
+      "assignee": "Dev BE-1"
+    },
+    "E09-02a": {
+      "sprint": 2,
+      "assignee": "Dev BE-1"
+    },
+    "E09-02b": {
+      "sprint": 2,
+      "assignee": "Dev BE-3"
+    },
+    "E09-03a": {
+      "sprint": 2,
+      "assignee": "Dev BE-2"
+    },
+    "E09-03b": {
+      "sprint": 3,
+      "assignee": "Dev BE-1"
+    },
+    "E09-04": {
+      "sprint": 2,
+      "assignee": "Dev DB-1"
+    },
+    "E09-05a": {
+      "sprint": 3,
+      "assignee": "Dev FE-1"
+    },
+    "E09-05b": {
+      "sprint": 3,
+      "assignee": "Dev FE-1"
+    },
+    "E09-05c": {
+      "sprint": 3,
+      "assignee": "Dev FE-1"
+    },
+    "E09-06": {
+      "sprint": 1,
+      "assignee": "BA-1"
+    },
+    "E10-01": {
+      "sprint": 3,
+      "assignee": "DevOps-1"
+    },
+    "E10-02a": {
+      "sprint": 6,
+      "assignee": "QA-1"
+    },
+    "E10-02b": {
+      "sprint": 6,
+      "assignee": "QA-1"
+    },
+    "E10-03": {
+      "sprint": 1,
+      "assignee": "QA-1"
+    },
+    "E10-04a": {
+      "sprint": 7,
+      "assignee": "QA-1"
+    },
+    "E10-04b": {
+      "sprint": 6,
+      "assignee": "DevOps-1"
+    },
+    "E10-05a": {
+      "sprint": 9,
+      "assignee": "QA-1"
+    },
+    "E10-05b": {
+      "sprint": 9,
+      "assignee": "QA-1"
+    },
+    "E10-06": {
+      "sprint": 8,
+      "assignee": "QA-1"
+    },
+    "E10-07": {
+      "sprint": 8,
+      "assignee": "QA-1"
+    },
+    "E10-08a": {
+      "sprint": 11,
+      "assignee": "QA-1"
+    },
+    "E10-08b": {
+      "sprint": 11,
+      "assignee": "QA-1"
+    },
+    "E10-09a": {
+      "sprint": 10,
+      "assignee": "QA-1"
+    },
+    "E10-09b": {
+      "sprint": 10,
+      "assignee": "QA-1"
+    },
+    "E10-10": {
+      "sprint": 8,
+      "assignee": "QA-1"
+    },
+    "E10-11a": {
+      "sprint": 8,
+      "assignee": "QA-1"
+    },
+    "E10-11b": {
+      "sprint": 9,
+      "assignee": "QA-1"
+    },
+    "E10-12a": {
+      "sprint": 10,
+      "assignee": "QA-1"
+    },
+    "E10-12b": {
+      "sprint": 11,
+      "assignee": "QA-1"
+    },
+    "E10-13": {
+      "sprint": 12,
+      "assignee": "QA-1"
+    },
+    "E10-14a": {
+      "sprint": 7,
+      "assignee": "QA-1"
+    },
+    "E10-14b": {
+      "sprint": 7,
+      "assignee": "QA-1"
+    },
+    "E10-15": {
+      "sprint": 3,
+      "assignee": "DevOps-1"
+    },
+    "E10-16": {
+      "sprint": 12,
+      "assignee": "QA-1"
+    },
+    "E10-17": {
+      "sprint": 12,
+      "assignee": "QA-1"
+    },
+    "E10-18": {
+      "sprint": 4,
+      "assignee": "Dev BE-2"
+    },
+    "E10-19a": {
+      "sprint": 4,
+      "assignee": "Dev BE-3"
+    },
+    "E10-19b": {
+      "sprint": 4,
+      "assignee": "DevOps-1"
+    },
+    "E10-20": {
+      "sprint": 4,
+      "assignee": "DevOps-1"
+    },
+    "E10-21": {
+      "sprint": 6,
+      "assignee": "BA-1"
+    },
+    "E10-22": {
+      "sprint": 4,
+      "assignee": "QA-1"
+    },
+    "E10-23": {
+      "sprint": 1,
+      "assignee": "BA-1"
+    }
+  }
+}

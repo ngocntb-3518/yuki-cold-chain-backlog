@@ -1,0 +1,616 @@
+{
+  "epic": {
+    "id": "E06",
+    "title": "Phân bổ và quy tắc hạn dùng",
+    "goal": "Kế hoạch viên phân bổ cả đơn trong một giao dịch theo thứ tự loại trừ cố định (①消費期限 ②温度帯 ③隔離 ④契約納品期限 ⑤日付逆転 rồi FEFO/FIFO), thấy rõ lý do từng lô bị loại, và giải phóng phân bổ sau giờ chốt đơn có duyệt. Hợp đồng chưa cấu hình không bao giờ bị đoán giá trị mặc định.",
+    "specs": [
+      "screens/SCR-04-01-allocation.md",
+      "rules/business-rules.md §1 (BR-AL-01…11), §2 (BR-WN-01…04), §7 (BR-OR-01), §8.1, §8.2",
+      "database/prototype-vs-design-gaps.md GAP-02, GAP-07, GAP-15, GAP-16, GAP-24, GAP-26, GAP-29",
+      "adr/ADR-002-pure-function-rules.md, adr/ADR-004-atomic-allocation-server-recompute.md",
+      "database/data-model-target.md §4.4, §5, §6",
+      "permissions/permissions-matrix.md §3 (cột SCR-04-01), §4"
+    ],
+    "constraint": "消費期限/賞味期限 và 日付逆転"
+  },
+  "issues": [
+    {
+      "id": "E06-01",
+      "title": "Khung đánh giá lô theo thứ tự loại trừ và xếp FEFO/FIFO",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §1 (BR-AL-03, 04, 07, 08, 09)",
+        "screens/SCR-04-01-allocation.md §4.1",
+        "adr/ADR-002-pure-function-rules.md"
+      ],
+      "summary": "Ghép các hàm quy tắc riêng lẻ (E06-02…E06-05) thành hàm đánh giá một lô theo thứ tự cố định, cộng hai quy tắc đơn giản ②③, rồi xếp FEFO/FIFO và chia số lượng qua nhiều lô. Toàn bộ là hàm thuần, kết quả xác định.",
+      "acceptance": [
+        "Thứ tự ①→⑤ cố định, mỗi lô chỉ báo quy tắc vi phạm đầu tiên; lô ở vị trí sai vùng báo ZONE_MISMATCH chứ không phải QUARANTINE (TC-AL-03).",
+        "Kết quả trả đủ dữ liệu cho màn hình: trạng thái kế hoạch OK hoặc SHORT hoặc BUSINESS_REVIEW, đánh giá từng lô đã xếp, shortBy.",
+        "Các ca TC-AL-03, 04, 09, 10 chạy xanh."
+      ],
+      "constraint": "消費期限/賞味期限 và 日付逆転",
+      "depends_on": [
+        "E06-02",
+        "E06-03",
+        "E06-04",
+        "E06-05"
+      ],
+      "subs": [
+        {
+          "id": "E06-01a",
+          "title": "Hàm evaluateLot: thứ tự ①→⑤ và quy tắc ②③, NO_STOCK",
+          "role": "BE",
+          "acceptance": [
+            "Chạy cố định ①消費期限 → ②温度帯 → ③隔離 → ④契約納品期限 → ⑤日付逆転, mỗi lô chỉ báo quy tắc vi phạm đầu tiên; cảnh báo 賞味期限 vẫn được giữ khi lô bị loại ở bước sau.",
+            "② loại ZONE_MISMATCH khi vùng của vị trí lưu (lấy từ master vị trí) khác vùng SKU; ③ loại QUARANTINE khi trạng thái khác 可用 hoặc lô thuộc ca sai lệch đang mở; lô qua ①–⑤ nhưng hết tồn loại NO_STOCK.",
+            "Test phủ TC-AL-03 và TC-AL-04 cùng ca đổi thứ tự quy tắc để chứng minh thứ tự có hiệu lực."
+          ],
+          "constraint": "消費期限/賞味期限 và 日付逆転",
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một hàm thuần kèm test ghép các hàm quy tắc, một module (SCR-04-01 §4.1).",
+          "why_complexity": "Nhiều quy tắc có nguồn rõ và thứ tự quyết định kết quả; không có đồng thời."
+        },
+        {
+          "id": "E06-01b",
+          "title": "Xếp FEFO/FIFO, chia số lượng và thiếu hàng",
+          "role": "BE",
+          "acceptance": [
+            "Lô còn lại xếp hạn sớm trước, cùng hạn thì nhập kho sớm trước theo received_at (TC-AL-09).",
+            "Lấy lần lượt tới đủ số lượng, chia qua nhiều lô (TC-AL-10); thiếu trả SHORT kèm shortBy và không phân bổ một phần.",
+            "Hàm thuần, cùng đầu vào cho cùng đầu ra; test các ca biên số lượng đúng bằng tồn và thiếu 1 đơn vị."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một hàm thuần kèm test, một module (BR-AL-08, BR-AL-09).",
+          "why_complexity": "Nhiều nhánh có nguồn rõ: thứ tự, chia lô, thiếu hàng, cùng hạn."
+        }
+      ]
+    },
+    {
+      "id": "E06-02",
+      "title": "Quy tắc ①: 消費期限 chặn cứng và ghi sự kiện ngoại lệ",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §1 BR-AL-01 [Giả định Q28], §8.1 TC-AL-01",
+        "screens/SCR-04-01-allocation.md §4.2(a)",
+        "database/prototype-vs-design-gaps.md GAP-16 (Prototype khác thiết kế điểm 5 của SCR-04-01)"
+      ],
+      "summary": "Viết hàm thuần chặn cứng lô thuộc SKU 消費期限 khi hạn lô không sau ngày giao, không phụ thuộc hợp đồng. Khi người dùng bấm 引当実行 mà có lô bị chặn, ghi một sự kiện ngoại lệ bất biến để truy vết.",
+      "acceptance": [
+        "SKU 消費期限 và hạn lô ≤ ngày giao trả USE_BY_REACHED bất kể cửa sổ hợp đồng; hạn bằng ngày giao + 1 thì không bị loại (TC-AL-01, biên Q28).",
+        "Lý do hiển thị 「消費期限（{date}）が納品日までに到来」.",
+        "Bấm 引当実行 mà có lô bị chặn thì ghi một dòng audit_events bất biến (lô, hạn, ngày giao, đơn); chỉ xem trước thì không ghi.",
+        "Hàm thuần có test biên ngày."
+      ],
+      "constraint": "消費期限/賞味期限 và 日付逆転",
+      "depends_on": [],
+      "scope": 2,
+      "complexity": 2,
+      "why_scope": "Một hàm thuần cộng một điểm ghi sự kiện, hai thành phần nhỏ liên quan.",
+      "why_complexity": "Một nhánh có nguồn rõ với vài ca biên ngày; quy tắc đơn giản nhưng sai là giao hàng quá hạn tiêu thụ."
+    },
+    {
+      "id": "E06-03",
+      "title": "Quy tắc: 賞味期限 chỉ cảnh báo, không chặn",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §1 BR-AL-02, §8.1 TC-AL-02",
+        "screens/SCR-04-01-allocation.md §4.2(a)"
+      ],
+      "summary": "Viết hàm thuần cho nhánh 賞味期限: khi hạn lô không sau ngày giao chỉ thêm cảnh báo vào kết quả của lô, lô vẫn đi tiếp; quyết định giữ hay loại thuộc về quy tắc hợp đồng ở bước ④.",
+      "acceptance": [
+        "SKU 賞味期限 có hạn lô ≤ ngày giao thêm đúng một cảnh báo 「賞味期限（{date}）が納品日までに到来」 và không loại lô (TC-AL-02 với LABEL_DATE_ONLY).",
+        "Với hợp đồng 1/3 hoặc 1/2, lô bị loại ở ④ vẫn giữ cảnh báo trong kết quả; có test cho tổ hợp 賞味期限 đến hạn và ONE_THIRD.",
+        "Không có đường nào dẫn tới chặn cứng cho SKU 賞味期限."
+      ],
+      "constraint": "消費期限/賞味期限 và 日付逆転",
+      "depends_on": [],
+      "scope": 1,
+      "complexity": 2,
+      "why_scope": "Một hàm thuần kèm test (BR-AL-02).",
+      "why_complexity": "Một nhánh đơn giản, nhưng phải giữ cảnh báo qua các bước loại sau."
+    },
+    {
+      "id": "E06-04",
+      "title": "Quy tắc ⑤: 日付逆転 theo cặp khách × SKU",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §1 BR-AL-06 [Giả định Q13], §8.1 TC-AL-05…08, TC-AL-12",
+        "screens/SCR-04-01-allocation.md §4.2(c)",
+        "database/prototype-vs-design-gaps.md GAP-07, GAP-24"
+      ],
+      "summary": "Cài quy tắc loại lô có hạn cũ hơn lô đã giao gần nhất cho đúng cặp khách × SKU: hàm thuần so sánh và truy vấn lấy lần giao đã nhận gần nhất, bỏ qua dòng lịch sử đã bị đảo bằng bút toán đảo.",
+      "acceptance": [
+        "Chỉ so với lịch sử của đúng khách và SKU của đơn; chưa có lịch sử thì không loại và không so với hôm nay.",
+        "Hạn lô nhỏ hơn hạn của lần giao gần nhất bị loại DATE_REVERSAL; hạn bằng nhau vẫn giao được.",
+        "Dòng lịch sử đã bị đảo không còn ảnh hưởng kết quả."
+      ],
+      "constraint": "消費期限/賞味期限 và 日付逆転",
+      "depends_on": [
+        "E02-08"
+      ],
+      "subs": [
+        {
+          "id": "E06-04a",
+          "title": "Hàm thuần isDateReversal",
+          "role": "BE",
+          "acceptance": [
+            "Khách đã nhận hạn 2026-09-20, lô hạn 2026-09-18 trả DATE_REVERSAL (TC-AL-05); lô hạn 2026-12-01 với lịch sử 2026-12-05 cũng bị loại (TC-AL-07: so với lịch sử, không so với hôm nay).",
+            "Hạn bằng nhau không loại (TC-AL-08); khách chưa có lịch sử không loại (TC-AL-06); lịch sử của khách khác hoặc SKU khác không được dùng (TC-AL-12).",
+            "Lý do hiển thị nêu hạn của lần nhận gần nhất để màn hình dựng banner ⑫."
+          ],
+          "constraint": "消費期限/賞味期限 và 日付逆転",
+          "scope": 1,
+          "complexity": 4,
+          "why_scope": "Một hàm thuần kèm test (BR-AL-06).",
+          "why_complexity": "Quy tắc đặc thù của Nhật với nhiều ca biên (bằng nhau, chưa có lịch sử, khách khác, so lịch sử thay vì hôm nay)."
+        },
+        {
+          "id": "E06-04b",
+          "title": "Truy vấn lần giao đã nhận gần nhất, bỏ dòng đã đảo",
+          "role": "BE",
+          "acceptance": [
+            "Lấy dòng delivery_history có received_at lớn nhất theo (khách, SKU), loại các dòng có trong delivery_history_reversals.",
+            "Có chỉ mục theo (customer_id, sku_id, received_at) và truy vấn dùng chỉ mục đó.",
+            "Test tích hợp: dòng nhập sai đã đảo không còn làm sai kết quả; dòng nguồn MIGRATED vẫn được tính."
+          ],
+          "constraint": "消費期限/賞味期限 và 日付逆転",
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một truy vấn/view kèm chỉ mục và test tích hợp trên hai bảng.",
+          "why_complexity": "Loại dòng đã đảo và chọn đúng 'lần giao đã nhận' là nhiều quy tắc có nguồn rõ (GAP-07, Q13)."
+        }
+      ]
+    },
+    {
+      "id": "E06-05",
+      "title": "Quy tắc ④: cửa sổ giao theo hợp đồng (1/3, 1/2, chỉ nhãn)",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §2 BR-WN-01…03 [Giả định Q12], §8.2 TC-WN-01…03",
+        "screens/SCR-04-01-allocation.md §4.2(b)"
+      ],
+      "summary": "Viết hàm thuần tính 契約納品期限 và loại lô quá cửa sổ giao theo quy tắc hợp đồng: một phần ba hoặc một nửa vòng đời tính từ ngày sản xuất, hoặc chỉ nhìn hạn in trên nhãn.",
+      "acceptance": [
+        "Hạn giao = 製造日 + ⌊(hạn − 製造日)/3 hoặc /2⌋ ngày, làm tròn xuống theo ngày JST: mfg 01-01, exp 01-31 cho 01-11 và 01-16 (TC-WN-01).",
+        "Ngày giao lớn hơn hạn giao loại WINDOW_EXCEEDED; ngày giao đúng bằng hạn giao vẫn đạt (TC-WN-02, TC-WN-03).",
+        "LABEL_DATE_ONLY không tính hạn giao, chỉ loại khi hạn lô nhỏ hơn ngày giao; lý do dùng mẫu 「契約上の納品期限（{date}）を超過」 hoặc 「ラベル期限（{date}）が納品日より前」."
+      ],
+      "constraint": "消費期限/賞味期限 và 日付逆転",
+      "depends_on": [],
+      "scope": 1,
+      "complexity": 3,
+      "why_scope": "Một hàm thuần kèm test (BR-WN-01…03).",
+      "why_complexity": "Ba loại quy tắc và ca biên làm tròn, ngày bằng nhau; nguồn rõ nhưng sai là loại nhầm hoặc giao quá cửa sổ."
+    },
+    {
+      "id": "E06-06",
+      "title": "Quyết định BUSINESS_REVIEW khi hợp đồng chưa cấu hình hoặc không có hợp đồng",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §2 BR-WN-04, §1 'Điểm cần biết' (GAP-26), §8.1 TC-AL-15, §8.2 TC-WN-04",
+        "screens/SCR-04-01-allocation.md §4.1, §4.2(b), §6",
+        "database/prototype-vs-design-gaps.md GAP-26, GAP-29"
+      ],
+      "summary": "Khi hợp đồng của cặp khách × SKU có quy tắc cửa sổ rỗng, hoặc không có dòng hợp đồng, kế hoạch ra BUSINESS_REVIEW: không chọn lô, không áp mặc định, đơn chuyển sang 業務レビュー保留 bằng cập nhật có điều kiện.",
+      "acceptance": [
+        "window_rule rỗng (có dòng hợp đồng) và cặp không có dòng hợp đồng đều ra BUSINESS_REVIEW với picks rỗng; đánh giá từng lô vẫn được trả về (TC-WN-04, TC-AL-15).",
+        "Đơn chuyển OPEN sang BUSINESS_REVIEW bằng cập nhật có điều kiện status = OPEN kèm audit; đơn không còn OPEN thì không bị ghi đè (GAP-29).",
+        "Không áp giá trị mặc định nào cho cửa sổ giao."
+      ],
+      "constraint": "消費期限/賞味期限 và 日付逆転",
+      "depends_on": [
+        "E06-05",
+        "E02-02"
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Hàm quyết định cấp đơn cộng một bước ghi trạng thái, hai thành phần liên quan.",
+      "why_complexity": "Nhiều nhánh có nguồn rõ (có hợp đồng/không, rỗng/có quy tắc) và một điều kiện ghi chống đồng thời đơn giản."
+    },
+    {
+      "id": "E06-07",
+      "title": "Dịch vụ dựng kế hoạch phân bổ và API xem trước",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-04-01-allocation.md §4, Implementation Mapping",
+        "adr/ADR-004-atomic-allocation-server-recompute.md",
+        "permissions/permissions-matrix.md §3 (cột SCR-04-01)"
+      ],
+      "summary": "Dựng dịch vụ gom dữ liệu (lô của SKU, hợp đồng đang hiệu lực, lần giao gần nhất, ngày giao) và chạy các hàm quy tắc để trả kế hoạch, kèm endpoint xem trước. Server luôn tính lại, không tin kết quả client.",
+      "acceptance": [
+        "Mỗi lần mở panel, server tính lại kế hoạch từ dữ liệu hiện tại.",
+        "Vai xem (R-SLS, R-MGR, R-AUD, R-APR) đọc được, vai không có quyền bị 403."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E06-01",
+        "E06-06",
+        "E02-02",
+        "E02-03",
+        "E03-01"
+      ],
+      "subs": [
+        {
+          "id": "E06-07a",
+          "title": "Dịch vụ gom dữ liệu buildOrderPlan",
+          "role": "BE",
+          "acceptance": [
+            "Lấy lô của SKU kèm vị trí và vùng nhiệt từ master, phiên bản hợp đồng đang hiệu lực, lần giao đã nhận gần nhất và ngày giao của đơn; gọi khung E06-01 và trả plan {status, evaluations, shortBy}.",
+            "Không suy giá trị mặc định cho dữ liệu thiếu; hợp đồng thiếu đi vào nhánh BUSINESS_REVIEW (E06-06).",
+            "Test tích hợp tái hiện các kịch bản TC-AL-10 đến TC-AL-14 trên dữ liệu dựng sẵn trong test."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một dịch vụ gom dữ liệu từ vài bảng (lots, locations, agreement_versions, delivery_history, orders).",
+          "why_complexity": "Nhiều nguồn dữ liệu cần đồng bộ và nhiều nhánh thiếu dữ liệu có nguồn rõ."
+        },
+        {
+          "id": "E06-07b",
+          "title": "Endpoint GET /api/orders/{id}/plan",
+          "role": "BE",
+          "acceptance": [
+            "Trả order, agreement, sku, plan; ORDER_NOT_FOUND 404 khi đơn không tồn tại; chưa đăng nhập 401.",
+            "R-PLN, R-APR, R-SLS, R-MGR, R-AUD gọi được; vai khác 403."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Một API đọc kèm test.",
+          "why_complexity": "Vài kiểm tra vai và lỗi, còn lại là truy vấn đọc."
+        }
+      ]
+    },
+    {
+      "id": "E06-08",
+      "title": "Nhật ký quyết định phân bổ có version chính sách và hợp đồng",
+      "role": "BE",
+      "specs": [
+        "database/prototype-vs-design-gaps.md GAP-16",
+        "database/data-model-target.md §5 (allocations.decision)",
+        "rules/business-rules.md §6 (quy tắc phân bổ có version)"
+      ],
+      "summary": "Mở rộng bản ghi decision của phân bổ để lưu đủ bằng chứng: version chính sách nhiệt, version hợp đồng, version quy tắc, correlation ID, và từng lô với lý do loại, hạn giao tính được, cảnh báo.",
+      "acceptance": [
+        "decision lưu {policyIds, agreementVersion, ruleVersion, correlationId, evaluatedAt}; không có thông tin version thì không ghi phân bổ.",
+        "Mỗi lô trong decision có lý do loại (nếu có), 契約納品期限 đã tính, và mọi cảnh báo.",
+        "Khi bấm 引当実行 cho kết quả SHORT hoặc BUSINESS_REVIEW cũng ghi một audit_events chứa cùng nội dung đánh giá; allocations không được sửa sau khi ghi."
+      ],
+      "constraint": "ngưỡng 3 dải nhiệt có version",
+      "depends_on": [
+        "E06-07",
+        "E02-03"
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một cấu trúc dữ liệu cộng hai điểm ghi (allocations.decision và audit_events).",
+      "why_complexity": "Nhiều trường version phải lấy đúng nguồn, lưu bất biến, nguồn rõ nhưng ảnh hưởng nhiều tầng (GAP-16, F11-05)."
+    },
+    {
+      "id": "E06-09",
+      "title": "Thực thi phân bổ nguyên tử và chặn bỏ qua quy tắc",
+      "role": "BE",
+      "specs": [
+        "adr/ADR-004-atomic-allocation-server-recompute.md",
+        "database/prototype-vs-design-gaps.md GAP-02, GAP-29",
+        "database/data-model-target.md §6 (dòng 'Phân bổ')",
+        "screens/SCR-04-01-allocation.md §4.2(d)"
+      ],
+      "summary": "Cứng hóa hàm allocate_order để DB tự kiểm bất biến cứng (đúng SKU, tổng bằng số lượng đơn, trạng thái, hạn), đóng đường gọi trực tiếp, và dựng endpoint POST allocate tính lại ở server rồi gọi hàm đó.",
+      "acceptance": [
+        "Hai kế hoạch viên bấm cùng lúc trên cùng một lô không bao giờ phân bổ vượt tồn và không có tồn âm.",
+        "Người dùng đã đăng nhập không thể bỏ qua quy tắc bằng cách gọi trực tiếp hàm DB hoặc cập nhật lots/orders.",
+        "Mọi lỗi dùng đúng mã trong SCR-04-01 §4.2(d)."
+      ],
+      "constraint": "消費期限/賞味期限 và 日付逆転",
+      "depends_on": [
+        "E06-07",
+        "E06-08",
+        "E03-01"
+      ],
+      "subs": [
+        {
+          "id": "E06-09a",
+          "title": "Hàm DB allocate_order kiểm bất biến cứng, khóa quyền gọi",
+          "role": "DB",
+          "acceptance": [
+            "Trong giao dịch kiểm: đơn ở trạng thái cho phép phân bổ, mọi lô đúng SKU của đơn, tổng picks bằng số lượng đơn, lô còn 可用 và đủ qty_available, và với SKU 消費期限 hạn lô lớn hơn ngày giao.",
+            "Trừ tồn có điều kiện; lỗi ở một lô thì hoàn tác cả đơn; ghi allocations (decision) và audit trong cùng giao dịch; người thực hiện truyền vào bằng tham số, không dùng hàm riêng của nhà cung cấp hạ tầng.",
+            "Quyền EXECUTE chỉ cấp cho vai dịch vụ; người dùng đăng nhập không có UPDATE trên lots và orders.",
+            "Test tích hợp đồng thời: nhiều yêu cầu cùng lô không vượt qty_available; gọi trực tiếp với picks sai SKU hoặc sai tổng bị từ chối."
+          ],
+          "constraint": "消費期限/賞味期限 và 日付逆転",
+          "scope": 2,
+          "complexity": 4,
+          "why_scope": "Một hàm giao dịch DB kèm phân quyền, một đơn vị trọn vẹn (ADR-004, data-model-target §6).",
+          "why_complexity": "Giao dịch và đồng thời, nhiều ca biên và chặn bỏ qua quy tắc là yêu cầu bảo mật (GAP-02)."
+        },
+        {
+          "id": "E06-09b",
+          "title": "Endpoint POST /api/orders/{id}/allocate",
+          "role": "BE",
+          "acceptance": [
+            "Server tính lại bằng buildOrderPlan, không nhận kết quả xem trước từ client; chỉ R-PLN thực hiện, vai khác 403.",
+            "ORDER_NOT_OPEN 409; thiếu hàng trả INSUFFICIENT_STOCK 409 và đơn giữ nguyên; BUSINESS_REVIEW trả 200 theo E06-06; ALLOCATION_CONFLICT 409 cho cả hai biến thể thông báo trong §4.2(d).",
+            "Hỗ trợ Idempotency-Key: gọi lại cùng key trả kết quả cũ; thành công trả trạng thái ALLOCATED kèm picks."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một API kèm test, ghép dịch vụ kế hoạch với hàm DB.",
+          "why_complexity": "Nhiều nhánh kết quả và mã lỗi có nguồn rõ, thêm phân quyền và idempotency."
+        }
+      ]
+    },
+    {
+      "id": "E06-10",
+      "title": "Giải phóng phân bổ sau giờ chốt đơn (引当解除) có duyệt",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §7 BR-OR-01 [Giả định Q10]",
+        "screens/SCR-04-01-allocation.md §3 ㉒㉓㉔, §4",
+        "database/prototype-vs-design-gaps.md GAP-15",
+        "database/data-model-target.md §3, §4.4 (allocation_reversals), §5 (orders.cutoff_slot)",
+        "permissions/permissions-matrix.md §3, §4"
+      ],
+      "summary": "Cho phép R-PLN yêu cầu giải phóng phân bổ của một đơn sau giờ chốt (11:00 hoặc 16:00), R-APR duyệt, rồi hệ thống trả tồn về các lô và đưa đơn về trạng thái cho phép phân bổ lại.",
+      "acceptance": [
+        "Chỉ yêu cầu được khi đơn đang ALLOCATED và đã qua giờ chốt của đơn; trước giờ chốt trả lỗi rõ ràng.",
+        "Người duyệt khác người yêu cầu; từ chối không đổi gì.",
+        "Duyệt xong trả đủ tồn về các lô trong một giao dịch và không giải phóng được hai lần."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E06-09",
+        "E03-03",
+        "E06-13"
+      ],
+      "subs": [
+        {
+          "id": "E06-10a",
+          "title": "Hàm DB giải phóng phân bổ nguyên tử",
+          "role": "DB",
+          "acceptance": [
+            "Khi yêu cầu được duyệt, một giao dịch ghi allocation_reversals cho mọi dòng phân bổ của đơn, cộng số lượng về lots.qty_available, đổi đơn sang ALLOCATION_RELEASED và ghi audit.",
+            "Không giải phóng hai lần cùng dòng phân bổ và không giải phóng đơn đã SHIPPED; DB kiểm approved_by khác requested_by.",
+            "Sau giải phóng, đơn phân bổ lại được bằng allocate_order (E06-09a).",
+            "Test tích hợp: yêu cầu duyệt đồng thời chỉ một thành công."
+          ],
+          "scope": 2,
+          "complexity": 4,
+          "why_scope": "Một hàm giao dịch DB trên các bảng allocations, allocation_reversals, lots, orders.",
+          "why_complexity": "Giao dịch và đồng thời, chống trả tồn hai lần và nhiều ca biên theo trạng thái đơn (GAP-15, ADR-005)."
+        },
+        {
+          "id": "E06-10b",
+          "title": "API yêu cầu, tính giờ chốt và duyệt giải phóng",
+          "role": "BE",
+          "acceptance": [
+            "Chỉ R-PLN tạo yêu cầu, lý do bắt buộc và tối đa 200 ký tự; yêu cầu đi qua dịch vụ yêu cầu duyệt chung, R-APR duyệt hoặc từ chối.",
+            "Tính 'đã qua giờ chốt' theo slot 11:00 hoặc 16:00 của đơn ở múi giờ JST; test biên 10:59/11:00 và 15:59/16:00.",
+            "Đơn không ở trạng thái ALLOCATED hoặc chưa qua chốt trả lỗi, không tạo yêu cầu."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một nhóm API kèm test dùng dịch vụ duyệt có sẵn.",
+          "why_complexity": "Nhiều điều kiện (trạng thái đơn, giờ chốt, lý do, vai) có nguồn rõ nhưng cách tính giờ chốt còn chờ chốt (E06-13)."
+        }
+      ]
+    },
+    {
+      "id": "E06-11",
+      "title": "Màn 引当実行: danh sách đơn và panel đánh giá lô",
+      "role": "FE",
+      "specs": [
+        "screens/SCR-04-01-allocation.md §2, §3 ①–⑮, §5, §7, §9, §10"
+      ],
+      "summary": "Dựng phần hiển thị của màn: danh sách đơn bên trái và panel bên phải gồm tóm tắt đơn, banner cảnh báo và bảng đánh giá từng lô với lý do loại, theo đúng thứ tự FEFO.",
+      "acceptance": [
+        "Bảng ⑭ hiển thị đủ cột ⑭-1…⑭-7, mỗi lô một dòng với badge 除外/引当 n/候補 và dòng lý do; không chỉ dùng màu để báo lô bị loại.",
+        "Banner ⑫ (日付逆転) và ⑬ (hai biến thể: chưa có quy tắc, chưa có hợp đồng) hiện đúng điều kiện §7.",
+        "Màn xếp một cột dưới 1024 px và bảng cuộn ngang."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E06-07"
+      ],
+      "subs": [
+        {
+          "id": "E06-11a",
+          "title": "Danh sách đơn (R2)",
+          "role": "FE",
+          "acceptance": [
+            "Bảng ②③④ hiển thị tên khách thay vì chỉ mã, lọc được theo 状態 và 納品日.",
+            "Danh sách trống hiện 「該当する受注がありません」, lỗi tải hiện thẻ lỗi; hàng đơn chọn được bằng bàn phím và có aria-selected.",
+            "Chọn đơn mở panel phải và đổi đơn xóa thông báo cũ."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Một bảng danh sách trên màn, gọi một API.",
+          "why_complexity": "Lọc và vài trạng thái rỗng/lỗi; khuôn mẫu đã rõ."
+        },
+        {
+          "id": "E06-11b",
+          "title": "Panel tóm tắt, banner cảnh báo và bảng đánh giá lô",
+          "role": "FE",
+          "acceptance": [
+            "R3 hiển thị ⑥–⑪ (đơn, khách, SKU kèm vùng nhiệt và loại hạn, số lượng và ngày giao, hợp đồng, lần nhận gần nhất hoặc 履歴なし).",
+            "⑭ hiển thị 契約納品期限 hoặc “—” (LABEL_DATE_ONLY và không có hợp đồng), cảnh báo ⚠ 賞味期限 và chú thích thứ tự loại trừ ⑮.",
+            "Trạng thái loading, lỗi, chưa chọn đơn và thiếu hàng ⑱ đúng §5; badge trạng thái dùng nhãn tiếng Nhật."
+          ],
+          "constraint": "消費期限/賞味期限 và 日付逆転",
+          "scope": 3,
+          "complexity": 3,
+          "why_scope": "Nhiều khối hiển thị trên một màn từ một API plan.",
+          "why_complexity": "Nhiều nhánh hiển thị theo trạng thái kế hoạch, loại hạn và loại hợp đồng (§7)."
+        }
+      ]
+    },
+    {
+      "id": "E06-12",
+      "title": "Màn 引当実行: hành động phân bổ và giải phóng",
+      "role": "FE",
+      "specs": [
+        "screens/SCR-04-01-allocation.md §3 ⑯ ⑱ ⑲ ㉒ ㉓ ㉔, §4, §5, §6, §7.1",
+        "permissions/permissions-matrix.md §3 (cột SCR-04-01)"
+      ],
+      "summary": "Thêm vào màn các hành động ghi: nút 引当実行 với thông báo kết quả, và luồng 引当解除 sau giờ chốt gồm lý do, huy hiệu chốt đơn và màn duyệt cho R-APR.",
+      "acceptance": [
+        "Nút hành động chỉ hiện và bật cho đúng vai và trạng thái đơn; vai chỉ xem không thấy nút.",
+        "Mọi thông báo kết quả bằng tiếng Nhật, trạng thái đơn hiển thị bằng nhãn chứ không phải mã.",
+        "Lỗi mạng không làm nút kẹt trạng thái đang gửi."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E06-09",
+        "E06-10",
+        "E06-11"
+      ],
+      "subs": [
+        {
+          "id": "E06-12a",
+          "title": "Nút 引当実行 và thông báo kết quả",
+          "role": "FE",
+          "acceptance": [
+            "⑯ chỉ bật khi đơn cho phép phân bổ và người dùng là R-PLN; thành công hiện 「引当しました」 và làm mới panel.",
+            "⑲ hiển thị tiếng Nhật cho ORDER_NOT_OPEN (kèm nhãn trạng thái), INSUFFICIENT_STOCK, ALLOCATION_CONFLICT (hai biến thể, làm mới đánh giá) và kết quả 業務レビュー保留.",
+            "Lỗi mạng hoặc JSON hỏng được bắt, ⑯ không kẹt; khu vực thông báo có role=\"alert\"."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một khối hành động trên màn, gọi một API.",
+          "why_complexity": "Nhiều nhánh kết quả và lỗi có nguồn rõ, đồng bộ với trạng thái panel."
+        },
+        {
+          "id": "E06-12b",
+          "title": "引当解除: yêu cầu, lý do, huy hiệu chốt đơn và duyệt",
+          "role": "FE",
+          "acceptance": [
+            "㉒ chỉ hiện khi đơn ALLOCATED và đã qua giờ chốt; ㉓ lý do bắt buộc, tối đa 200 ký tự (「解除理由を入力してください」); ㉔ hiển thị 11:00便 hoặc 16:00便.",
+            "R-PLN gửi yêu cầu; R-APR thấy yêu cầu và duyệt hoặc từ chối; người yêu cầu không thấy nút duyệt.",
+            "Đơn có yêu cầu đang chờ hiển thị trạng thái chờ duyệt."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một khối UI bổ sung với hai API (yêu cầu, duyệt).",
+          "why_complexity": "Hiển thị theo vai, trạng thái đơn và giờ chốt; nhiều nhánh nhưng khuôn mẫu giống màn duyệt khác."
+        }
+      ]
+    },
+    {
+      "id": "E06-13",
+      "title": "Làm rõ chốt đơn, duyệt giải phóng và các điểm mở của phân bổ",
+      "role": "BA",
+      "specs": [
+        "screens/SCR-04-01-allocation.md §3 ㉔, §4 (Prototype khác thiết kế điểm 2, 3)",
+        "rules/business-rules.md §7 BR-OR-01",
+        "permissions/permissions-matrix.md §4"
+      ],
+      "summary": "Chốt với Khách hàng những điểm của luồng chốt đơn và giải phóng phân bổ mà spec chưa trả lời, trước khi dev cài logic giờ chốt và luồng duyệt.",
+      "acceptance": [
+        "Có quyết định về cách tính 'đã qua giờ chốt': ngày áp dụng so với 納品日 và slot 11:00/16:00 gắn theo đơn hay theo chuyến.",
+        "Có quyết định duyệt ở bước giải phóng hay ở bước phân bổ lại, và đơn quay về trạng thái nào sau giải phóng.",
+        "Có quyết định đường quay lại OPEN cho đơn 業務レビュー保留 và cách xử lý lô HOLD trong thứ tự loại trừ.",
+        "Các issue E06-10, E06-12, E06-01a được cập nhật nếu quyết định khác giả định."
+      ],
+      "constraint": null,
+      "depends_on": [],
+      "scope": 1,
+      "complexity": 2,
+      "why_scope": "Một vòng trao đổi và cập nhật tài liệu cho một màn.",
+      "why_complexity": "Vài điểm cần quyết định, không có thuật toán; chờ khách trả lời là rủi ro lịch (Q10)."
+    }
+  ],
+  "not_covered": [
+    {
+      "spec": "screens/SCR-04-01-allocation.md §8 (SCR-04-02 業務レビュー保留 và SCR-01-03 cấu hình quy tắc hợp đồng)",
+      "reason": "Hai màn này chưa có spec chi tiết; đường đưa đơn 業務レビュー保留 trở lại OPEN chưa được dựng ở E06."
+    },
+    {
+      "spec": "screens/SCR-04-01-allocation.md §8 (SCR-04-03 納品履歴照会) và bút toán đảo lịch sử giao (F04-09)",
+      "reason": "Màn tra cứu và luồng tạo bút toán đảo chưa có spec chi tiết; E06 chỉ đọc delivery_history_reversals để bỏ dòng đã đảo (E06-04b)."
+    },
+    {
+      "spec": "screens/SCR-04-01-allocation.md §3 ⑰ (納品確定 mock) và SCR-06-02",
+      "reason": "POD và xác nhận giao (F06) không nằm trong danh sách epic của đợt này; nút mock của prototype không đưa vào bản thật."
+    },
+    {
+      "spec": "database/prototype-vs-design-gaps.md GAP-24 (kiểm lại 日付逆転 và hạn lúc giao)",
+      "reason": "Thuộc luồng giao hàng/POD ngoài các epic hiện có; ghi ở spec_gaps."
+    },
+    {
+      "spec": "screens/SCR-04-01-allocation.md §1 (SCR-05-01 受注)",
+      "reason": "Danh sách đơn đầy đủ (F05) chưa có spec chi tiết; E06-11a chỉ dựng danh sách tối thiểu để chọn đơn phân bổ."
+    },
+    {
+      "spec": "database/prototype-vs-design-gaps.md GAP-25 (comment nhắc hàm allocate_lot)",
+      "reason": "Lỗi tài liệu trong mã prototype, không còn tồn tại khi viết lại hàm allocate_order cho bản thật."
+    },
+    {
+      "spec": "Test E2E, dữ liệu thử và kiểm tải đồng thời quy mô lớn cho phân bổ",
+      "reason": "Theo quy ước chia việc, E2E, dữ liệu thử và quality gate thuộc E10; test đồng thời ở mức hàm DB nằm trong E06-09a."
+    }
+  ],
+  "spec_gaps": [
+    {
+      "spec": "screens/SCR-04-01-allocation.md §4.1 (③ status = AVAILABLE) so với database/data-model-target.md §3 (lots: HOLD suy từ deviation_case_lots) và §4.5",
+      "gap": "Mô hình đích nói lô thuộc ca sai lệch đang mở là HOLD và không được phân bổ, nhưng thứ tự loại trừ chỉ có ③ trạng thái khác AVAILABLE; HOLD không phải giá trị cột nên có thể lọt qua.",
+      "handling": "giả định",
+      "note": "Gộp HOLD vào bước ③ (cùng mã QUARANTINE, lý do ghi lô đang HOLD theo ca sai lệch đang mở). Xác nhận ở E06-13 cùng nhóm giám sát nhiệt."
+    },
+    {
+      "spec": "rules/business-rules.md §7 BR-OR-01; screens/SCR-04-01-allocation.md §3 ㉔ [Giả định Q10]",
+      "gap": "Spec nói chốt đơn 11:00 và 16:00 nhưng không nói ngày áp dụng so với ngày giao, slot gắn theo đơn hay theo chuyến, và đơn lập sau giờ chốt xử lý ra sao.",
+      "handling": "tạo issue làm rõ",
+      "note": "Xem E06-13. Giả định tạm: mỗi đơn có cutoff_slot, 'đã qua giờ chốt' khi giờ JST hiện tại ≥ giờ slot của ngày làm việc trước 納品日."
+    },
+    {
+      "spec": "screens/SCR-04-01-allocation.md §3 ㉒ và Implementation Mapping (POST /api/approvals/{id}/decide) so với database/data-model-target.md §4.4",
+      "gap": "Spec nói R-APR duyệt qua API duyệt chung, nhưng approval_requests chỉ liệt kê entity LOT, ROUTE_VERSION…, còn allocation_reversals tự có requested_by/approved_by mà không có trạng thái chờ.",
+      "handling": "giả định",
+      "note": "Giai đoạn chờ duyệt dùng approval_requests (entity ORDER, action RELEASE_ALLOCATION); khi duyệt mới ghi allocation_reversals trong cùng giao dịch. Cần bổ sung hai giá trị này vào data-model-target §4.4."
+    },
+    {
+      "spec": "screens/SCR-04-01-allocation.md §4 (Prototype khác thiết kế điểm 2); permissions/permissions-matrix.md §4 (Duyệt phân bổ lại sau chốt đơn)",
+      "gap": "Phiếu duyệt nói 'duyệt phân bổ lại sau chốt', còn screen spec nói 'duyệt rồi giải phóng + phân bổ lại'; không rõ duyệt vào bước nào và đơn quay về trạng thái nào (OPEN hay ALLOCATION_RELEASED).",
+      "handling": "tạo issue làm rõ",
+      "note": "Xem E06-13. Giả định tạm: duyệt ở bước giải phóng, đơn sang ALLOCATION_RELEASED và R-PLN chạy lại 引当実行 từ trạng thái đó."
+    },
+    {
+      "spec": "screens/SCR-04-01-allocation.md §4 (Prototype khác thiết kế điểm 3) và §8 (SCR-04-02, SCR-01-03)",
+      "gap": "Đơn 業務レビュー保留 chỉ có đường quay lại OPEN qua SCR-04-02 và cấu hình ở SCR-01-03, cả hai chưa có spec chi tiết; nếu không có thì đơn kẹt vĩnh viễn.",
+      "handling": "để mở",
+      "note": "E06 dừng ở việc đưa đơn sang BUSINESS_REVIEW và ghi audit; mở lại khi có spec SCR-04-02."
+    },
+    {
+      "spec": "database/data-model-target.md §4.2 (agreement_versions) và §5 (allocations.decision.agreementVersion)",
+      "gap": "Có nhiều version hợp đồng theo thời gian nhưng không nói chọn version tại thời điểm nào (lúc phân bổ, lúc đặt đơn hay theo 納品日).",
+      "handling": "giả định",
+      "note": "Dùng version ACTIVE có hiệu lực tại thời điểm chạy 引当実行 (và tại thời điểm xem trước), ghi version_no vào decision."
+    },
+    {
+      "spec": "rules/business-rules.md §6 (dòng 'Quy tắc phân bổ': ghi version thuật toán vào decision)",
+      "gap": "Spec yêu cầu ghi version thuật toán nhưng không nói định dạng hoặc nơi quản lý giá trị đó.",
+      "handling": "giả định",
+      "note": "ruleVersion là hằng chuỗi trong mã quy tắc (ví dụ ALLOC-RULES-yyyy.mm), tăng khi thay đổi thứ tự hoặc điều kiện quy tắc."
+    },
+    {
+      "spec": "database/prototype-vs-design-gaps.md GAP-24; rules/business-rules.md §1 (F04-02 'chặn phân bổ và giao')",
+      "gap": "F04-02 yêu cầu chặn cả lúc giao, nhưng bước giao (POD, F06) không thuộc epic nào trong đợt này nên 日付逆転 và hạn dùng không được kiểm lại giữa lúc phân bổ và lúc giao.",
+      "handling": "để mở",
+      "note": "Cần quyết định ở nhóm POD: kiểm lại trong giao dịch giao hàng hay cảnh báo (GAP-24 còn hỏi khách chấp nhận cảnh báo thay vì chặn)."
+    },
+    {
+      "spec": "screens/SCR-04-01-allocation.md §4 (Prototype khác thiết kế điểm 8)",
+      "gap": "Prototype loại lô SCRAPPED khỏi truy vấn nên không hiện ở ⑭; thiết kế đích 'nên hiện với lý do' nhưng không có mã loại trừ cho trạng thái này.",
+      "handling": "giả định",
+      "note": "Giữ cách của prototype: lô 廃棄 (qty_available = 0) không đưa vào bảng đánh giá."
+    },
+    {
+      "spec": "PREMISE.md §5 (Q12, Q13, Q28); rules/business-rules.md §1, §2",
+      "gap": "Ba quy tắc cốt lõi (làm tròn xuống cửa sổ giao, hạn bằng nhau vẫn giao, 'đến hạn' là hạn ≤ ngày giao) vẫn là giả định chờ khách.",
+      "handling": "giả định",
+      "note": "Cài theo giả định hiện tại và giữ các ca biên thành test riêng (TC-AL-01, 08; TC-WN-01, 02) để đổi nhanh nếu khách trả lời khác."
+    }
+  ]
+}

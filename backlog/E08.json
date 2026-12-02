@@ -1,0 +1,828 @@
+{
+  "epic": {
+    "id": "E08",
+    "title": "Lập tuyến và giới hạn giờ lái xe tải 2024",
+    "goal": "Kiểm giờ lái của tài xế theo quy định áp dụng từ 04/2024 bằng hàm thuần có version tham số, khóa công bố tuyến khi còn vi phạm chặn, lưu version quy tắc cố định lúc công bố, và cho kế hoạch viên xem timeline, lịch sử version tuyến và sửa sau công bố có lý do.",
+    "specs": [
+      "screens/SCR-07-02-driver-hours-check.md",
+      "screens/SCR-07-03-route-publish.md",
+      "rules/business-rules.md §4 (BR-DH-01…16, §4.1), §6, §8.4",
+      "PREMISE.md §4 (giá trị giờ lái chuẩn)",
+      "database/data-model-target.md §4.2 driver_rule_versions, §4.7",
+      "database/prototype-vs-design-gaps.md GAP-04, GAP-05, GAP-06, GAP-14, GAP-30, GAP-31",
+      "backlog E02-04, E02-05, E02-10 (bảng version quy tắc và bảng tuyến do E02 tạo)"
+    ],
+    "constraint": "giờ lái xe tải 2024"
+  },
+  "issues": [
+    {
+      "id": "E08-01",
+      "title": "Hàm thuần checkRoute nhận tham số version thay cho hằng số",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §4, §6",
+        "adr/ADR-002-pure-function-rules.md",
+        "adr/ADR-003-versioned-thresholds-as-data.md",
+        "GAP-04"
+      ],
+      "summary": "Chuẩn hóa hàm kiểm giờ lái thành hàm thuần: nhận danh sách leg, bộ tham số của một version quy tắc, cờ kéo dài và dữ liệu lịch sử đã gom sẵn; trả về timeline, danh sách vi phạm (có mức chặn hay cảnh báo, khoảng giờ nếu có), kết quả publishable và nhãn version. Các nhóm giới hạn được cắm vào như những hàm con riêng.",
+      "acceptance": [
+        "Không còn đối tượng LIMITS hay chuỗi version viết cứng trong mã quy tắc; mọi giá trị giới hạn đến từ tham số truyền vào.",
+        "Hàm không đọc DB, mạng, hay đồng hồ hệ thống; kiểm bằng test import-graph chạy trong CI.",
+        "publishable = không có vi phạm chặn; cảnh báo (REST_TARGET) không khóa công bố.",
+        "Cùng đầu vào với hai bộ tham số khác nhau cho kết quả khác nhau (ví dụ đổi restraint_normal_min từ 780 sang 720) mà không sửa mã.",
+        "Tham số nhận vào dùng kiểu DriverRuleParams do E02-05 định nghĩa, không định nghĩa lại bộ cột."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một hàm điều phối và bộ kiểu dữ liệu, kèm test.",
+      "why_complexity": "Phải giữ nguyên hành vi đã có (17 test hiện hữu) trong khi tách tham số và định hình giao diện cho các nhóm giới hạn.",
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E02-05"
+      ]
+    },
+    {
+      "id": "E08-02",
+      "title": "Giới hạn ngày: 拘束 13 giờ và kéo dài tối đa 15 giờ có điều kiện",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §4 BR-DH-01, BR-DH-02, BR-DH-03",
+        "screens/SCR-07-02-driver-hours-check.md §4 L2, L3, L3a",
+        "TC-DH-02",
+        "TC-DH-05",
+        "TC-DH-06",
+        "PREMISE.md §4, §5 Q21"
+      ],
+      "summary": "Nhóm quy tắc giờ ràng buộc mỗi ngày: tổng mọi leg vượt 13:00 là vi phạm chặn RESTRAINT_EXTENSION_REQUIRED trừ khi tuyến có cờ 延長条件 承認済み; vượt 15:00 luôn là vi phạm chặn RESTRAINT_MAX kể cả có cờ. Hàm thuần, không cần số liệu lịch sử.",
+      "acceptance": [
+        "Đúng 13:00 và 15:00 chưa vi phạm; 13:01 không cờ bị chặn, 13:01 có cờ được; 15:01 bị chặn kể cả có cờ.",
+        "TC-DH-02: lái 200 cộng nghỉ 600 (13:20) không cờ bị chặn, có cờ công bố được; thêm 120 phút chờ (15:20) có cờ vẫn bị chặn.",
+        "Giá trị 13h/15h đọc từ tham số restraint_normal_min và restraint_max_min; vi phạm có khoảng giờ để tô đỏ từ start+13:00 hoặc start+15:00.",
+        "Giờ chờ (WAIT) và bốc dỡ (SERVICE) được tính vào giờ ràng buộc nhưng không vào giờ lái."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một nhóm quy tắc thuộc một hàm thuần kèm test.",
+      "why_complexity": "Hai ngưỡng với điều kiện cờ, nhiều ca biên theo TC-DH-02/05/06; nguồn rõ.",
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E08-01"
+      ]
+    },
+    {
+      "id": "E08-03",
+      "title": "Lái liên tục 4 giờ, luật gián đoạn và ngoại lệ 4 giờ 30",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §4 BR-DH-04, BR-DH-05, BR-DH-06, §4.1",
+        "screens/SCR-07-02-driver-hours-check.md §4 L1, L1a, L1b",
+        "GAP-05",
+        "TC-DH-01",
+        "TC-DH-07, TC-DH-07a…07g",
+        "PREMISE.md §4 dòng 'Ngắt lái liên tục'"
+      ],
+      "summary": "Nhóm quy tắc lái liên tục theo thuật toán streak, breakSum, shortRun của business-rules §4.1: duyệt leg theo thời gian, cộng dồn gián đoạn hợp lệ, reset khi đủ 30 phút, và cho phép tới 4 giờ 30 khi chuỗi có cờ không đỗ được ở SA/PA. Chỉ dùng leg của một tuyến, không cần số liệu lịch sử.",
+      "acceptance": [
+        "Mọi ca TC-DH-07a…07g cho đúng kết quả mong đợi của spec và được viết thành test đơn vị của hàm kiểm.",
+        "Mọi ngưỡng (240, 270, 10, 30, 9, 2) đọc từ version quy tắc, không viết cứng."
+      ],
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E08-01"
+      ],
+      "subs": [
+        {
+          "id": "E08-03a",
+          "title": "Chuỗi lái liên tục cơ bản, gộp BREAK liền kề, chỉ giữ vi phạm dài nhất",
+          "role": "BE",
+          "acceptance": [
+            "Chuỗi leg DRIVE vượt drive_continuous_min (240) mới vi phạm CONTINUOUS_DRIVING: đúng 240 phút hợp lệ, 241 vi phạm; TC-DH-01 (một leg 260) bị chặn.",
+            "SERVICE và WAIT không cộng vào chuỗi lái và không reset; các leg BREAK liền kề nhau được gộp thành một đoạn.",
+            "Mỗi chuỗi lái liên tục chỉ giữ một vi phạm dài nhất, kèm fromMin/toMin để tô đỏ."
+          ],
+          "scope": 1,
+          "complexity": 2,
+          "why_scope": "Một đoạn của hàm kiểm: bộ đếm chuỗi lái.",
+          "why_complexity": "Đã có khuôn trong hàm hiện hữu; chỉ tách tham số và thêm ca biên 240/241.",
+          "constraint": "giờ lái xe tải 2024"
+        },
+        {
+          "id": "E08-03b",
+          "title": "Luật gián đoạn hợp lệ: mỗi lần từ 10 phút, tổng 30 phút thì reset, đoạn ngắn tối đa 2 lần liên tiếp",
+          "role": "BE",
+          "acceptance": [
+            "BREAK từ 10 phút trở lên cộng vào breakSum; BREAK từ break_near_min (9) đến dưới 10 phút tính là gián đoạn ngắn, tối đa 2 lần liên tiếp (lần thứ 3 không tính); BREAK dưới 9 phút bị bỏ qua.",
+            "breakSum đạt 30 phút thì reset streak, breakSum, shortRun về 0: TC-DH-07a (3×10′), 07b (2×15′), 07c (9′+21′) không vi phạm.",
+            "TC-DH-07d (10′+10′+9′ = 29′), 07e (9′×3) và 07g (5′+25′) không reset và bị CONTINUOUS_DRIVING (5:20 với 07d/07e).",
+            "Các tham số break_each_min, break_total_min, break_near_min, break_short_max_consecutive đều đọc từ version quy tắc; đổi tham số trong test đổi kết quả."
+          ],
+          "scope": 2,
+          "complexity": 4,
+          "why_scope": "Một hàm thuần có ba biến trạng thái và test cho bảy ca.",
+          "why_complexity": "Quy tắc đặc thù nhiều ca biên, khác hẳn hành vi hiện có (một leg 30 phút mới reset); luật ghép từ Q&A của Bộ Y tế, Lao động và Phúc lợi nên phải xác nhận ở E08-19.",
+          "constraint": "giờ lái xe tải 2024"
+        },
+        {
+          "id": "E08-03c",
+          "title": "Ngoại lệ 4 giờ 30 khi không đỗ được ở SA/PA",
+          "role": "BE",
+          "acceptance": [
+            "Chuỗi có cờ SA/PA trên leg DRIVE được lái tới drive_continuous_ext_min (270) trước khi vi phạm; vượt 270 vẫn vi phạm dù có cờ.",
+            "TC-DH-07f: DRIVE 270 không cờ bị chặn (4:30), có cờ không vi phạm, DRIVE 271 có cờ vẫn bị chặn.",
+            "Cờ gắn ở leg DRIVE (cột cờ SA/PA tạo ở E02-10) cùng lý do do R-PLN ghi; không cần bước duyệt riêng (giả định ghi ở spec_gaps)."
+          ],
+          "scope": 1,
+          "complexity": 3,
+          "why_scope": "Một nhánh thêm vào bộ đếm chuỗi lái.",
+          "why_complexity": "Ba ca biên (không cờ, có cờ, vượt 270) và cờ nằm ở dữ liệu leg phải đưa vào kiểu đầu vào của hàm.",
+          "constraint": "giờ lái xe tải 2024"
+        }
+      ]
+    },
+    {
+      "id": "E08-04",
+      "title": "Nghỉ giữa ca: tối thiểu 9 giờ (chặn) và mục tiêu 11 giờ (cảnh báo)",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §4 BR-DH-07, BR-DH-08",
+        "screens/SCR-07-02-driver-hours-check.md §4 L4, L5",
+        "TC-DH-03",
+        "PREMISE.md §4"
+      ],
+      "summary": "Nhóm quy tắc 休息期間: khoảng nghỉ giữa kết thúc tuyến liền trước và bắt đầu tuyến này dưới 9:00 là vi phạm chặn REST_MIN; từ 9:00 đến dưới 11:00 chỉ cảnh báo REST_TARGET. Dùng dữ liệu tuyến đã công bố, không cần chấm công.",
+      "acceptance": [
+        "Đúng 9:00 hợp lệ, 8:59 bị chặn; 9:00 đến 10:59 chỉ cảnh báo, 11:00 trở lên không có thông báo.",
+        "TC-DH-03 phần sau: tuyến trước kết thúc 60 phút trước 00:00, bắt đầu 06:00 nên nghỉ 7:00 và bị REST_MIN.",
+        "Không có tuyến trước thì bỏ qua kiểm nghỉ; hàm nhận thời điểm kết thúc tuyến trước dạng tuyệt đối, không tự tìm trong DB."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một nhóm quy tắc thuộc hàm thuần kèm test.",
+      "why_complexity": "Hai ngưỡng mức khác nhau (chặn, cảnh báo) và tính khoảng nghỉ qua nửa đêm.",
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E08-01"
+      ]
+    },
+    {
+      "id": "E08-05",
+      "title": "Chọn 'tuyến liền trước' của tài xế chỉ trong các tuyến đã công bố",
+      "role": "BE",
+      "specs": [
+        "GAP-30",
+        "rules/business-rules.md §4 BR-DH-07, BR-DH-09",
+        "database/data-model-target.md §4.7 route_leg_actuals"
+      ],
+      "summary": "Dịch vụ nạp dữ liệu chọn tuyến liền trước và liền sau của cùng tài xế để cấp cho các hàm kiểm nghỉ giữa ca và trung bình 2 ngày. Chỉ lấy phiên bản PUBLISHED mới nhất; có giờ thực tế thì ưu tiên giờ thực tế. Không cần dữ liệu chấm công của Khách hàng.",
+      "acceptance": [
+        "Tuyến DRAFT của cùng tài xế không bao giờ được chọn làm tuyến liền trước hay liền sau.",
+        "Khi có route_leg_actuals cho tuyến liền trước thì thời điểm kết thúc lấy từ giờ thực tế, nếu không thì lấy từ kế hoạch (giả định ghi ở spec_gaps).",
+        "Nhiều phiên bản của một tuyến chỉ tính phiên bản PUBLISHED mới nhất; tuyến SUPERSEDED bị bỏ qua."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một dịch vụ nạp dữ liệu kèm truy vấn và test.",
+      "why_complexity": "Nhiều quy tắc chọn (trạng thái, phiên bản, thực tế so với kế hoạch) và nguồn dữ liệu mới so với hiện trạng chỉ lọc theo ngày.",
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E02-10"
+      ]
+    },
+    {
+      "id": "E08-06",
+      "title": "Giới hạn lái trung bình 2 ngày không quá 9 giờ mỗi ngày",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §4 BR-DH-09",
+        "screens/SCR-07-02-driver-hours-check.md §4 L6",
+        "PREMISE.md §4"
+      ],
+      "summary": "Nhóm quy tắc trung bình 2 ngày: (giờ lái ngày trước + giờ lái ngày này) chia 2 vượt 9:00 là vi phạm chặn TWO_DAY_AVG. Xét cặp (hôm trước, hôm nay) và cặp (hôm nay, hôm sau) khi đã có tuyến hôm sau. Hàm thuần dùng dữ liệu của E08-05.",
+      "acceptance": [
+        "Trung bình đúng 9:00 hợp lệ, vượt 9:00 bị chặn; tuyến trước cách hơn 1 ngày không tạo cặp hai ngày liên tục.",
+        "Cặp với tuyến hôm sau được kiểm khi có tuyến hôm sau; vi phạm hiển thị khi xem tuyến này (giả định ghi ở spec_gaps).",
+        "TC-DH-04: RT-001 (lái hôm trước và hôm nay trung bình 6:30) công bố được.",
+        "Tham số drive_avg2day_min (540) đọc từ version quy tắc."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một nhóm quy tắc thuộc hàm thuần kèm test.",
+      "why_complexity": "Hai chiều của cặp ngày, điều kiện ngày liền nhau, prototype mới chỉ làm một chiều.",
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E08-01",
+        "E08-05"
+      ]
+    },
+    {
+      "id": "E08-07",
+      "title": "Dịch vụ gom giờ lái/ràng buộc theo ngày, tháng, năm và 14 ngày từ lịch sử thực tế",
+      "role": "BE",
+      "specs": [
+        "GAP-06",
+        "database/data-model-target.md §4.7",
+        "screens/SCR-07-02-driver-hours-check.md §3 ⑰⑳, §4 L7…L10",
+        "rules/business-rules.md §4 BR-DH-10…13, 16"
+      ],
+      "summary": "Cung cấp số liệu lịch sử cho các hàm kiểm tháng, năm, làm thêm và trung bình 2 tuần: giờ ràng buộc và giờ lái theo ngày của một tài xế, hợp nhất giờ thực tế (ưu tiên) với kế hoạch của tuyến đã công bố. Cần số liệu lịch sử thực tế; việc nạp dữ liệu chấm công của Khách hàng chưa rõ (E08-20).",
+      "acceptance": [
+        "Với dữ liệu thử có giờ thực tế cho một số ngày và kế hoạch cho các ngày còn lại, kết quả mỗi ngày ghi rõ nguồn (thực tế hoặc kế hoạch).",
+        "Tổng tháng lịch, năm lịch và cửa sổ 14 ngày liền kề kết thúc ở ngày tuyến khớp số tính tay trên bộ dữ liệu mẫu, kể cả qua ranh giới tháng và năm.",
+        "Giờ ràng buộc và giờ làm thêm được trả riêng, không cộng lẫn (F01-07)."
+      ],
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E02-10",
+        "E08-05"
+      ],
+      "subs": [
+        {
+          "id": "E08-07a",
+          "title": "Hợp nhất giờ thực tế và kế hoạch theo ngày cho một tài xế",
+          "role": "BE",
+          "acceptance": [
+            "Mỗi ngày có tổng giờ ràng buộc và giờ lái, kèm nhãn nguồn; ngày có actual lấy actual, không cộng cả hai.",
+            "Chỉ tính tuyến PUBLISHED và tuyến đang được kiểm; tuyến DRAFT của ngày khác bị bỏ qua.",
+            "Ngày không có dữ liệu trả giá trị rỗng, không phải 0."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một dịch vụ truy vấn kèm test với dữ liệu mẫu.",
+          "why_complexity": "Nhiều nguồn (kế hoạch, actual, tuyến nhiều phiên bản) cần đồng bộ, quy tắc ưu tiên có nguồn rõ.",
+          "constraint": "giờ lái xe tải 2024"
+        },
+        {
+          "id": "E08-07b",
+          "title": "Cửa sổ tháng lịch, năm lịch, 14 ngày liền kề theo JST",
+          "role": "BE",
+          "acceptance": [
+            "Ranh giới tháng và năm theo ngày nghiệp vụ JST; tuyến vắt qua nửa đêm tính vào ngày bắt đầu (giả định ghi ở E08-20).",
+            "Trả tổng ràng buộc theo tháng và năm, tổng lái 14 ngày, tổng làm thêm năm, và số tháng trong năm đã dùng mức ngoại lệ.",
+            "Có test cho 29/02, tháng 12 sang tháng 1 và cửa sổ 14 ngày qua ranh giới tháng."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một dịch vụ tổng hợp kèm test.",
+          "why_complexity": "Nhiều cửa sổ thời gian với ca biên ngày, tháng, năm; cách tính cửa sổ 14 ngày là suy luận cần xác nhận.",
+          "constraint": "giờ lái xe tải 2024"
+        }
+      ]
+    },
+    {
+      "id": "E08-08",
+      "title": "Giờ ràng buộc tháng và năm, ngoại lệ thỏa thuận 310 giờ và 3.400 giờ",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §4 BR-DH-10, BR-DH-11, BR-DH-12",
+        "screens/SCR-07-02-driver-hours-check.md §4 L7, L8, §6",
+        "GAP-06",
+        "PREMISE.md §4 'Giờ ràng buộc mỗi tháng / năm'"
+      ],
+      "summary": "Nhóm quy tắc giờ ràng buộc dài hạn: tháng 284 giờ, năm 3.300 giờ, và ngoại lệ theo thỏa thuận (tối đa 310 giờ mỗi tháng, không quá 6 tháng mỗi năm, tổng năm tối đa 3.400 giờ). Cần số liệu lịch sử thực tế của tài xế từ E08-07.",
+      "acceptance": [
+        "Mọi ca biên của tháng, năm, ngoại lệ được viết thành test đơn vị và chạy trong CI.",
+        "Giá trị 284h, 310h, 6 tháng, 3.300h, 3.400h đọc từ version quy tắc."
+      ],
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E08-01",
+        "E08-07"
+      ],
+      "subs": [
+        {
+          "id": "E08-08a",
+          "title": "Giới hạn tháng 284 giờ và năm 3.300 giờ",
+          "role": "BE",
+          "acceptance": [
+            "Tổng tháng (thực tế cộng kế hoạch đến hết tuyến này) vượt 284h mà không áp thỏa thuận bị chặn, đúng 284:00 hợp lệ.",
+            "Tổng năm vượt 3.300h mà không áp thỏa thuận bị chặn, đúng 3.300:00 hợp lệ.",
+            "Thông báo tiếng Nhật '月間拘束 {h:mm}（上限 284:00）' và '年間拘束 {h:mm}（上限 3,300:00）' có trong kết quả; vi phạm không gắn khoảng giờ trong ngày."
+          ],
+          "scope": 1,
+          "complexity": 3,
+          "why_scope": "Hai phép so sánh trong một hàm thuần.",
+          "why_complexity": "Có nhánh theo cờ thỏa thuận và dữ liệu lịch sử đầu vào, nguồn rõ nhưng mã vi phạm phải tự đặt tên.",
+          "constraint": "giờ lái xe tải 2024"
+        },
+        {
+          "id": "E08-08b",
+          "title": "Ngoại lệ thỏa thuận: tối đa 310 giờ mỗi tháng, không quá 6 tháng, năm tối đa 3.400 giờ",
+          "role": "BE",
+          "acceptance": [
+            "Tháng vượt 310h luôn bị chặn; tháng trong khoảng 284h đến 310h chỉ hợp lệ khi áp thỏa thuận và số tháng đã dùng ngoại lệ trong năm chưa vượt 6 (tháng thứ 7 bị chặn).",
+            "Tổng năm vượt 3.400h bị chặn khi có thỏa thuận; vẫn tuân 3.300h khi không có.",
+            "Đầu vào cờ thỏa thuận (agreementApplied) do nơi gọi cung cấp; nguồn lưu cờ chờ E08-20, hàm không phụ thuộc cách lưu."
+          ],
+          "scope": 1,
+          "complexity": 5,
+          "why_scope": "Một hàm thuần duy nhất nhận số liệu đã gom sẵn.",
+          "why_complexity": "Thuật toán nhiều biến theo luật (tháng, số tháng ngoại lệ trong năm, tổng năm) trên dữ liệu lịch sử, sai là vi phạm pháp lý.",
+          "constraint": "giờ lái xe tải 2024"
+        }
+      ]
+    },
+    {
+      "id": "E08-09",
+      "title": "Giờ làm thêm 960 giờ mỗi năm, tách khỏi giờ ràng buộc",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §4 BR-DH-13",
+        "screens/SCR-07-02-driver-hours-check.md §4 L9",
+        "database/data-model-target.md §4.2 overtime_year_min",
+        "PREMISE.md §4"
+      ],
+      "summary": "Hàm thuần kiểm giờ làm thêm năm (時間外) vượt 960 giờ là vi phạm chặn, độc lập với nhóm giờ ràng buộc. Cần số liệu lịch sử thực tế; cách tính giờ làm thêm chưa được spec định nghĩa (E08-20), nên hàm nhận tổng giờ làm thêm đã tính sẵn.",
+      "acceptance": [
+        "Đúng 960:00 hợp lệ, vượt thì bị chặn với '年間時間外 {h:mm}（上限 960:00）'.",
+        "Giờ làm thêm và giờ ràng buộc là hai tham số tách biệt: tăng giờ ràng buộc không làm đổi kết quả của quy tắc này và ngược lại.",
+        "Ngưỡng đọc từ tham số overtime_year_min của version quy tắc."
+      ],
+      "scope": 1,
+      "complexity": 4,
+      "why_scope": "Một hàm thuần nhỏ.",
+      "why_complexity": "Luật theo năm trên dữ liệu lịch sử và có nguồn rõ, nhưng định nghĩa đầu vào chưa rõ nên nhiều ca biên phải làm rõ.",
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E08-01",
+        "E08-07"
+      ]
+    },
+    {
+      "id": "E08-10",
+      "title": "Giờ lái trung bình 2 tuần không quá 44 giờ mỗi tuần",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §4 BR-DH-16",
+        "screens/SCR-07-02-driver-hours-check.md §4 L10, §3 ⑳",
+        "PREMISE.md §4 'Giờ lái trung bình'",
+        "database/data-model-target.md §4.2 drive_avg2week_per_week_min"
+      ],
+      "summary": "Hàm thuần kiểm tổng giờ lái của 14 ngày liền kề kết thúc ở ngày tuyến không vượt 88 giờ (trung bình 44 giờ mỗi tuần); vượt là vi phạm chặn TWO_WEEK_AVG. Cần số liệu lịch sử thực tế của tài xế; cách tính cửa sổ là suy luận chờ xác nhận ở E08-19.",
+      "acceptance": [
+        "Trung bình đúng 44:00 mỗi tuần hợp lệ, trên 44:00 bị chặn với '2週平均運転 {h:mm}/週（上限 44:00）'.",
+        "Số liệu hiển thị cho ô ⑳ gồm trung bình hiện tại và sau tuyến này; chưa đủ dữ liệu thì trả giá trị rỗng để giao diện hiện '—'.",
+        "Ngưỡng đọc từ drive_avg2week_per_week_min (2640 phút) của version quy tắc."
+      ],
+      "scope": 1,
+      "complexity": 4,
+      "why_scope": "Một hàm thuần dùng số liệu đã gom sẵn.",
+      "why_complexity": "Cửa sổ 14 ngày trượt trên dữ liệu lịch sử, quy tắc có nguồn nhưng cách tính cửa sổ và dữ liệu thiếu là ca biên.",
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E08-01",
+        "E08-07"
+      ]
+    },
+    {
+      "id": "E08-11",
+      "title": "Nối bộ đọc DriverRuleParams vào dịch vụ kiểm tuyến; tuyến đã công bố dùng version đã lưu",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §4 BR-DH-14, §6",
+        "adr/ADR-003-versioned-thresholds-as-data.md",
+        "GAP-04",
+        "GAP-31",
+        "PREMISE.md D-03"
+      ],
+      "summary": "Dịch vụ kiểm tuyến nạp DriverRuleParams của E02-05 theo ngày tuyến và đưa vào hàm kiểm cùng nhãn version. Tuyến đã công bố luôn đọc version theo driver_rule_id lưu lúc công bố, không chọn lại theo ngày.",
+      "acceptance": [
+        "Hai tuyến ở hai bên một ngày hiệu lực mới được kiểm bằng hai bộ tham số khác nhau và mang đúng nhãn version.",
+        "Không có version ACTIVE hiệu lực tại ngày tuyến thì lỗi của bộ đọc được chuyển thành lỗi API có mã (RULE_VERSION_NOT_FOUND), không dùng mặc định trong mã.",
+        "Tuyến PUBLISHED đọc version từ driver_rule_id đã lưu; thêm hay đổi version quy tắc sau đó không làm đổi kết quả của nó."
+      ],
+      "scope": 1,
+      "complexity": 3,
+      "why_scope": "Một điểm nối trong dịch vụ nạp dữ liệu.",
+      "why_complexity": "Có nhiều nhánh có nguồn rõ (hiệu lực theo ngày, version tương lai, tuyến đã công bố) và phải đồng bộ với bộ đọc ở E02 và tầng quy tắc.",
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E08-01",
+        "E02-05",
+        "E02-10"
+      ]
+    },
+    {
+      "id": "E08-12",
+      "title": "API công bố tuyến: khóa khi còn vi phạm chặn, lưu version và kết quả kiểm",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-07-03-route-publish.md §4, §6, Technical Appendix",
+        "rules/business-rules.md §4 BR-DH-14, BR-DH-15",
+        "GAP-31",
+        "architecture/architecture.md §4.3"
+      ],
+      "summary": "POST /api/routes/{id}/publish tính lại giờ lái ở server, từ chối khi còn vi phạm chặn, và khi hợp lệ chuyển phiên bản sang PUBLISHED có điều kiện, lưu driver_rule_id và kết quả kiểm tại thời điểm công bố. Danh sách tuyến không tính lại tuyến đã công bố.",
+      "acceptance": [
+        "Mọi vi phạm chặn của các nhóm giới hạn khiến API trả 422 DRIVER_HOURS_VIOLATION kèm danh sách vi phạm; chỉ có cảnh báo thì công bố được.",
+        "Tuyến đã công bố mang driver_rule_id đã dùng; thay đổi tham số quy tắc về sau không làm đổi kết quả của tuyến này."
+      ],
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E02-10",
+        "E08-01",
+        "E08-11",
+        "E03-04",
+        "E08-02",
+        "E08-03",
+        "E08-04",
+        "E08-06",
+        "E08-08",
+        "E08-09",
+        "E08-10"
+      ],
+      "subs": [
+        {
+          "id": "E08-12a",
+          "title": "Công bố có điều kiện, tính lại ở server, mã lỗi và audit",
+          "role": "BE",
+          "acceptance": [
+            "Server nạp lại tuyến và gọi lại hàm kiểm, không tin kết quả client; còn vi phạm chặn trả 422 DRIVER_HOURS_VIOLATION.",
+            "Cập nhật chỉ khi status = DRAFT: tuyến đã PUBLISHED trả 409 ALREADY_PUBLISHED; hai người cùng bấm thì một bên thành công, bên kia 409 CONFLICT; id sai trả 404 ROUTE_NOT_FOUND.",
+            "Chỉ R-PLN công bố; audit ROUTE_PUBLISH ghi ruleVersion, restraintMin và tóm tắt các cảnh báo trong cùng giao dịch."
+          ],
+          "scope": 2,
+          "complexity": 4,
+          "why_scope": "Một API kèm test, một bảng chính.",
+          "why_complexity": "Cập nhật có điều kiện chống đồng thời, phân quyền và audit nguyên tử, nhiều mã lỗi; sai là công bố tuyến vi phạm.",
+          "constraint": "giờ lái xe tải 2024"
+        },
+        {
+          "id": "E08-12b",
+          "title": "Lưu kết quả kiểm theo phiên bản và không tính lại tuyến đã công bố khi liệt kê",
+          "role": "BE",
+          "acceptance": [
+            "Kết quả kiểm (vi phạm, cảnh báo, giờ ràng buộc, giờ lái) được lưu vào cột check_result của route_versions tại lúc công bố (giả định ghi ở spec_gaps).",
+            "API danh sách trả kết quả đã lưu cho tuyến PUBLISHED; đổi tham số quy tắc sau đó không làm đổi kết quả hiển thị của tuyến này.",
+            "Tuyến DRAFT vẫn được tính lại theo version hiện hành mỗi lần xem."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một cột lưu kết quả và nhánh đọc trong một dịch vụ.",
+          "why_complexity": "Phải giữ nguyên tắc không tính lại giao dịch cũ (P1) khi đồng thời tính lại cho tuyến nháp.",
+          "constraint": "giờ lái xe tải 2024"
+        }
+      ]
+    },
+    {
+      "id": "E08-13",
+      "title": "API sửa tuyến sau công bố: tạo phiên bản mới có lý do và công bố lại",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-07-03-route-publish.md §3 ⑩⑪, §4, §6, Technical Appendix",
+        "database/data-model-target.md §4.7 route_versions",
+        "GAP-14",
+        "F07-04"
+      ],
+      "summary": "POST /api/routes/{id}/revise {reason} tạo phiên bản DRAFT mới từ phiên bản đang PUBLISHED, bắt buộc có lý do thay đổi. Phiên bản cũ giữ nguyên và chuyển SUPERSEDED khi bản mới được công bố qua E08-12.",
+      "acceptance": [
+        "Thiếu lý do hoặc lý do rỗng sau trim trả 422; lý do dài hơn 500 ký tự trả 422 (giá trị 500 là mặc định chờ xác nhận).",
+        "Phiên bản mới có version_no kế tiếp, sao chép leg của bản cũ, change_reason đã nhập; bản cũ và leg của nó không đổi.",
+        "Công bố phiên bản mới kiểm lại giờ lái bằng version quy tắc hiệu lực lúc đó; chỉ R-PLN thao tác."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một API kèm test, tạo phiên bản và sao chép leg.",
+      "why_complexity": "Nhiều quy tắc có nguồn (lý do, bất biến phiên bản cũ, kiểm lại) và phải đồng bộ với bảng version và công bố.",
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E02-10",
+        "E08-12"
+      ]
+    },
+    {
+      "id": "E08-14",
+      "title": "API cờ 延長条件 承認済み qua phiếu duyệt maker-checker",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-07-03-route-publish.md Technical Appendix 'duyệt cờ 延長条件'",
+        "database/data-model-target.md §4.4 approval_requests (EXTENSION_FLAG), §4.7",
+        "rules/business-rules.md §4 BR-DH-03",
+        "PREMISE.md D-06, §5 Q21"
+      ],
+      "summary": "POST /api/routes/{id}/extension-approval để R-PLN đề xuất cờ kéo dài 13h sang 15h và R-APR duyệt qua phiếu duyệt chung. Khi duyệt, cờ và thông tin người duyệt được ghi vào phiên bản tuyến trong cùng giao dịch. Hành động EXTENSION_FLAG được đăng ký vào registry của dịch vụ duyệt E03-06.",
+      "acceptance": [
+        "Người đề xuất không tự duyệt được phiếu của mình; cờ chỉ bật khi phiếu APPROVED và có người duyệt khác người đề xuất.",
+        "Khi duyệt, extension_approved, extension_request_id, extension_approved_by, extension_approved_at được ghi cùng giao dịch; vi phạm check của DB nếu thiếu một trong ba.",
+        "Cờ bật xong, tuyến 13:01–15:00 không còn vi phạm RESTRAINT_EXTENSION_REQUIRED nhưng vẫn bị RESTRAINT_MAX khi vượt 15:00.",
+        "Số lần kéo dài của tài xế trong kỳ được ghi vào extension_count; giới hạn số lần chưa áp dụng vì Q21 chưa trả lời."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một API kèm test dùng bảng phiếu duyệt chung của E03.",
+      "why_complexity": "Phê duyệt maker-checker do phiếu chung xử lý nên ở đây chỉ nối nghiệp vụ; vài nhánh có nguồn rõ nhưng vai trò duyệt R-APR là suy luận.",
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E02-10",
+        "E08-02",
+        "E03-06"
+      ]
+    },
+    {
+      "id": "E08-15",
+      "title": "API đọc: danh sách tuyến, version quy tắc đang áp dụng, tổng hợp giờ của tài xế, lịch sử phiên bản",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-07-02-driver-hours-check.md Technical Appendix ⑮⑯⑰⑳",
+        "screens/SCR-07-03-route-publish.md Technical Appendix ⑨",
+        "permissions/permissions-matrix.md SCR-07-02, SCR-07-03"
+      ],
+      "summary": "Bốn API đọc: GET /api/routes?date=&driver=&status=, GET /api/rule-sets/active, GET /api/drivers/{id}/hours-summary (tháng, năm, 2 tuần) và GET /api/routes/{id}/versions. Chỉ R-PLN, R-APR, R-MGR, R-AUD đọc được.",
+      "acceptance": [
+        "Danh sách hỗ trợ lọc ngày, tài xế, trạng thái và phân trang ổn định, trả kèm check, ruleVersion và timeline cho từng tuyến.",
+        "hours-summary trả số liệu tháng, năm, 2 tuần của tài xế với nguồn dữ liệu từng phần, trả giá trị rỗng cho cửa sổ chưa có dữ liệu.",
+        "versions trả số phiên bản, thời điểm và người công bố, ruleVersion, lý do thay đổi theo thứ tự mới nhất trước.",
+        "Vai trò R-DRV, R-WH, R-QC, R-SLS, R-ADM, R-IT nhận 403."
+      ],
+      "scope": 3,
+      "complexity": 2,
+      "why_scope": "Bốn endpoint đọc liên quan trong một module.",
+      "why_complexity": "Chủ yếu truy vấn và phân quyền theo khuôn, logic tính đã nằm ở các issue khác.",
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E08-07",
+        "E08-11",
+        "E08-12",
+        "E03-04"
+      ]
+    },
+    {
+      "id": "E08-16",
+      "title": "API ghi giờ thực tế của leg (chỉ thêm)",
+      "role": "BE",
+      "specs": [
+        "database/data-model-target.md §4.7 route_leg_actuals",
+        "GAP-06",
+        "GAP-14",
+        "F07-07"
+      ],
+      "summary": "POST /api/route-versions/{id}/leg-actuals ghi giờ thực tế của một leg với nguồn DEVICE hoặc MANUAL và người ghi. Không sửa route_legs; sửa thực tế bằng bản ghi bổ sung. Đây là đường vào của dữ liệu lịch sử; nạp dữ liệu chấm công của Khách hàng chưa rõ (E08-20).",
+      "acceptance": [
+        "Bản ghi mới không làm đổi dữ liệu route_legs; ghi lần hai cho cùng leg tạo bản ghi mới, bản mới nhất được coi là hiệu lực khi gom giờ.",
+        "actual_to phải sau actual_from và leg_seq phải tồn tại trong phiên bản; sai trả 422.",
+        "Mỗi lần ghi có audit; vai trò được ghi và nguồn dữ liệu DEVICE, MANUAL được xác định rõ (giả định ghi ở spec_gaps)."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một API kèm test, một bảng.",
+      "why_complexity": "Quy tắc chỉ thêm, ưu tiên bản ghi mới nhất, kiểm leg tồn tại; vai trò ghi chưa có trong spec.",
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E02-10",
+        "E03-04"
+      ]
+    },
+    {
+      "id": "E08-17",
+      "title": "Màn SCR-07-02 拘束時間チェック結果: timeline, vi phạm, giờ tích lũy",
+      "role": "FE",
+      "specs": [
+        "screens/SCR-07-02-driver-hours-check.md §2…§10",
+        "wireframes/SCR-07-02.html",
+        "permissions/permissions-matrix.md SCR-07-02"
+      ],
+      "summary": "Dựng màn xem kết quả kiểm giờ lái theo từng tuyến: thẻ tuyến, timeline, danh sách vi phạm và cảnh báo bằng tiếng Nhật, đoạn đỏ, version quy tắc, giờ tích lũy tháng/năm/2 tuần và bộ lọc.",
+      "acceptance": [
+        "Chỉ R-PLN, R-APR, R-MGR, R-AUD vào được màn; R-DRV và các vai trò còn lại không thấy.",
+        "Kết quả hiển thị khớp đúng kết quả kiểm của server cho các tuyến seed RT-001 (sạch), RT-002 (CONTINUOUS_DRIVING và RESTRAINT_EXTENSION_REQUIRED), RT-003 (RESTRAINT_MAX)."
+      ],
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E08-15"
+      ],
+      "subs": [
+        {
+          "id": "E08-17a",
+          "title": "Thẻ tuyến, timeline, đoạn đỏ, danh sách vi phạm ⑬ và badge ⑧⑲",
+          "role": "FE",
+          "acceptance": [
+            "Mỗi vi phạm hiện đúng câu tiếng Nhật theo SCR-07-02 mục 6 (L1…L10) kèm ✖ cho chặn và ⚠ cho cảnh báo; thêm khoảng '（{h:mm}〜{h:mm}）' khi có.",
+            "Đoạn đỏ chỉ vẽ cho vi phạm có khoảng giờ; badge 延長条件 承認済み (⑧) và 'SA/PA 駐車不可' (⑲) hiện đúng điều kiện.",
+            "Timeline tuyến qua nửa đêm không bị cắt (trục thời gian theo giờ bắt đầu và kết thúc của tuyến, giả định ghi ở spec_gaps)."
+          ],
+          "scope": 3,
+          "complexity": 2,
+          "why_scope": "Một màn nhiều thành phần hiển thị trên cùng thẻ tuyến.",
+          "why_complexity": "Hiển thị kết quả server tính sẵn; ít logic phía client.",
+          "constraint": "giờ lái xe tải 2024"
+        },
+        {
+          "id": "E08-17b",
+          "title": "Bộ lọc ⑮, version quy tắc ⑯, giờ tích lũy ⑰ và trung bình 2 tuần ⑳",
+          "role": "FE",
+          "acceptance": [
+            "Lọc theo ngày (định dạng YYYY-MM-DD, sai hiện '日付は YYYY-MM-DD 形式で入力してください'), tài xế, trạng thái.",
+            "⑯ hiện nhãn version quy tắc; ⑰ và ⑳ hiện tổng giờ tháng, năm và '2週平均運転 {h:mm}/週（上限 44:00）', hiện '—' khi chưa có dữ liệu."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Một nhóm điều khiển lọc và các trường số liệu.",
+          "why_complexity": "Hiển thị dữ liệu từ API và vài nhánh rỗng.",
+          "constraint": "giờ lái xe tải 2024"
+        },
+        {
+          "id": "E08-17c",
+          "title": "Trạng thái màn, trợ năng và bản thay thế dạng bảng của timeline",
+          "role": "FE",
+          "acceptance": [
+            "Có trạng thái đang tải, rỗng ('表示するルートがありません') và lỗi tải với vùng thông báo role='alert'.",
+            "Timeline có bản thay thế dạng bảng (loại leg, giờ bắt đầu–kết thúc) cho người dùng trình đọc màn hình; vi phạm không chỉ dựa vào màu.",
+            "Các phần tử lọc có nhãn gắn với điều khiển."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Một nhóm trạng thái hiển thị và bản thay thế trên cùng màn.",
+          "why_complexity": "Khuôn mẫu trợ năng rõ, không có quy tắc nghiệp vụ.",
+          "constraint": "giờ lái xe tải 2024"
+        }
+      ]
+    },
+    {
+      "id": "E08-18",
+      "title": "Màn SCR-07-03 ルート公開・版履歴: công bố, version quy tắc, lịch sử phiên bản, sửa sau công bố",
+      "role": "FE",
+      "specs": [
+        "screens/SCR-07-03-route-publish.md §2…§10",
+        "wireframes/SCR-07-03.html",
+        "permissions/permissions-matrix.md SCR-07-03"
+      ],
+      "summary": "Dựng khối công bố và lịch sử phiên bản của tuyến: nhãn trạng thái, nút 公開 khóa khi còn vi phạm chặn, version quy tắc đã/sẽ áp dụng, tóm tắt vi phạm, bảng 版履歴 và biểu mẫu 変更理由 với nút 改版して再公開.",
+      "acceptance": [
+        "Nút 公開 chỉ hiện ở tuyến DRAFT, bật khi publishable, khi bị khóa hiện '違反のため公開不可'; khóa nút khi đang gửi để không bấm đôi.",
+        "Công bố thành công hiện '{id} を公開しました（ルール版 {rule_version}）' và nhãn 公開済（{rule_version}）; mã 409, 422, 404 hiện đúng câu tiếng Nhật, không hiện mã thô.",
+        "Bảng 版履歴 có số phiên bản, thời điểm, người công bố, ルール版, 変更理由; biểu mẫu sửa sau công bố bắt buộc 変更理由 (trống hiện '変更理由を入力してください', quá 500 ký tự hiện '変更理由は500文字以内で入力してください').",
+        "Chỉ R-PLN thấy các nút thao tác; R-APR, R-MGR, R-AUD chỉ xem."
+      ],
+      "scope": 3,
+      "complexity": 2,
+      "why_scope": "Một màn nhiều trạng thái gọi vài API đã có.",
+      "why_complexity": "Giao diện hiển thị kết quả server, nhánh thông báo và xác thực biểu mẫu đơn giản.",
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": [
+        "E08-12",
+        "E08-13",
+        "E08-15"
+      ]
+    },
+    {
+      "id": "E08-19",
+      "title": "Xác nhận với Khách hàng và đối chiếu lại giá trị luật giờ lái (OPS-LAW-01)",
+      "role": "BA",
+      "specs": [
+        "rules/business-rules.md §4, §4.1",
+        "screens/SCR-07-02-driver-hours-check.md §4",
+        "PREMISE.md §4, §5 Q21",
+        "database/prototype-vs-design-gaps.md GAP-05"
+      ],
+      "summary": "Chốt các điểm luật còn đánh dấu suy luận: gộp BREAK liền kề, ngoại lệ 4h30 do R-PLN ghi cờ không cần duyệt, cách tính cửa sổ 14 ngày cho trung bình 2 tuần, mức chặn hay cảnh báo cho giới hạn tháng, năm, làm thêm, 2 tuần, và số lần tối đa kéo dài 13h sang 15h (Q21). Ngưỡng dưới của gián đoạn ngắn và việc đối chiếu lại giá trị PREMISE §4 đã có ở E02-13, issue này chỉ dùng kết quả đó.",
+      "acceptance": [
+        "Mỗi điểm trên có quyết định bằng văn bản của Khách hàng hoặc xác nhận giá trị mặc định đang dùng ở E08-03, E08-08, E08-09, E08-10.",
+        "Kết quả của E02-13 (break_near_min, bảng đối chiếu PREMISE §4) được đối chiếu với test TC-DH-07a…07g; nếu giá trị thay đổi, các test này được cập nhật cùng lúc."
+      ],
+      "scope": 2,
+      "complexity": 1,
+      "why_scope": "Một đầu mối làm việc với khách về sáu nhóm câu hỏi và một lần đối chiếu nguồn.",
+      "why_complexity": "Việc hỏi, ghi chép và tra cứu, không có logic phức tạp.",
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": []
+    },
+    {
+      "id": "E08-20",
+      "title": "Làm rõ nguồn dữ liệu giờ thực tế (chấm công), cờ thỏa thuận và định nghĩa giờ làm thêm",
+      "role": "BA",
+      "specs": [
+        "rules/business-rules.md §4 BR-DH-10…13",
+        "database/prototype-vs-design-gaps.md GAP-06",
+        "screens/SCR-07-02-driver-hours-check.md §4 L7…L9",
+        "database/data-model-target.md §4.7"
+      ],
+      "summary": "Hỏi Khách hàng: dữ liệu giờ thực tế đến từ đâu và theo định dạng nào (thiết bị tài xế, hệ thống chấm công, nhập tay), ai được nhập; cờ thỏa thuận lao động cho phép mức 310h/3.400h được lưu và duyệt ở đâu; giờ làm thêm (時間外) được tính từ dữ liệu nào; tuyến vắt qua nửa đêm tính vào ngày nào. Các giới hạn tháng, năm, làm thêm, 2 tuần chỉ chạy đúng với dữ liệu thực tế nên issue này chờ Khách hàng.",
+      "acceptance": [
+        "Có văn bản trả lời của Khách hàng cho bốn nhóm câu hỏi, đủ để E08-07, E08-08b, E08-09, E08-16 dựng được nguồn dữ liệu thật.",
+        "Nếu cần bảng hoặc cột mới cho cờ thỏa thuận hay giờ làm thêm, có đề xuất cập nhật mô hình dữ liệu đích kèm vị trí."
+      ],
+      "scope": 2,
+      "complexity": 1,
+      "why_scope": "Một đầu mối làm việc với khách về bốn nhóm câu hỏi.",
+      "why_complexity": "Việc hỏi và ghi chép, không có logic phức tạp; tiến độ phụ thuộc phản hồi của khách.",
+      "constraint": "giờ lái xe tải 2024",
+      "depends_on": []
+    }
+  ],
+  "not_covered": [
+    {
+      "spec": "LAB-1 SCR-07-01 ルート計画 và F07-01 (tạo, sửa tuyến từ đơn)",
+      "reason": "Chưa có screen spec chi tiết (ngoài 8 màn lõi); E08 chỉ kiểm và công bố tuyến đã có."
+    },
+    {
+      "spec": "LAB-1 F07-03 (chèn nghỉ tự động), F07-05 và SCR-07-04 ドライバー行程表",
+      "reason": "Data-model-target §7 liệt kê là chưa thiết kế chi tiết."
+    },
+    {
+      "spec": "LAB-1 F07-06 sự kiện bất khả kháng",
+      "reason": "Bảng route_events do E02-10 tạo; API và giao diện chưa có spec."
+    },
+    {
+      "spec": "SCR-01-07 拘束時間ルール版管理 (giao diện quản lý version quy tắc giờ lái)",
+      "reason": "Thuộc E02/E03 (master có version); E08 chỉ đọc version đang hiệu lực."
+    },
+    {
+      "spec": "BR-DH-03 giới hạn số lần kéo dài trong kỳ (Q21)",
+      "reason": "Khách hàng chưa trả lời; E08-14 chỉ ghi số lần vào extension_count."
+    },
+    {
+      "spec": "Nạp file chấm công hoặc dữ liệu giờ thực tế từ hệ thống của Khách hàng",
+      "reason": "Chưa có đặc tả tích hợp; chờ trả lời ở E08-20, E08-16 chỉ có API nhập tay/thiết bị."
+    },
+    {
+      "spec": "IF-MAP-01 (khoảng cách và thời gian từ dịch vụ bản đồ)",
+      "reason": "Ngoài phạm vi epic; thời gian leg do người lập tuyến nhập."
+    }
+  ],
+  "spec_gaps": [
+    {
+      "spec": "rules/business-rules.md §4.1 và PREMISE.md §4 'Ngắt lái liên tục'",
+      "gap": "Ngưỡng dưới của gián đoạn ngắn (break_near_min = 9) chỉ là mặc định suy luận; PREMISE chỉ nêu 5 phút không hợp lệ và 9 phút hợp lệ. Cũng chưa chốt việc gộp BREAK liền kề thành một đoạn.",
+      "handling": "tạo issue làm rõ",
+      "note": "Ngưỡng 9 phút chốt ở E02-13; gộp BREAK liền kề chốt ở E08-19. Trong lúc chờ, E08-03b dùng break_near_min từ DriverRuleParams (seed 9) và gộp BREAK liền kề."
+    },
+    {
+      "spec": "screens/SCR-07-02-driver-hours-check.md §4 L1a",
+      "gap": "Cờ 'không đỗ được ở SA/PA' do R-PLN ghi kèm lý do, không có bước duyệt, là mặc định suy luận.",
+      "handling": "giả định",
+      "note": "Giả định cờ gắn ở leg DRIVE, không duyệt riêng (E08-03c); xác nhận ở E08-19."
+    },
+    {
+      "spec": "rules/business-rules.md §4 BR-DH-16, screens/SCR-07-02 L10",
+      "gap": "Cách tính cửa sổ 14 ngày (tổng lái 14 ngày liền kề kết thúc ở ngày tuyến không quá 88h) và mã vi phạm TWO_WEEK_AVG đều là suy luận.",
+      "handling": "tạo issue làm rõ",
+      "note": "E08-19; E08-10 triển khai theo cách tính suy luận này."
+    },
+    {
+      "spec": "screens/SCR-07-02-driver-hours-check.md §4 L7, L8, L9, L10",
+      "gap": "Giới hạn tháng, năm, làm thêm, 2 tuần ghi 'Chặn [Suy luận]' và không có mã vi phạm cho L7, L8, L9.",
+      "handling": "giả định",
+      "note": "Giả định cả bốn nhóm là vi phạm chặn; mã đề xuất RESTRAINT_MONTH, RESTRAINT_YEAR, OVERTIME_YEAR (E08-08a, E08-08b, E08-09); xác nhận ở E08-19."
+    },
+    {
+      "spec": "screens/SCR-07-02-driver-hours-check.md §4 L3a, rules/business-rules.md BR-DH-03",
+      "gap": "Giới hạn số lần kéo dài 13h sang 15h trong kỳ chờ Q21, hệ thống mới có cờ boolean.",
+      "handling": "để mở",
+      "note": "Không có issue dựng giới hạn số lần; E08-14 chỉ ghi extension_count."
+    },
+    {
+      "spec": "rules/business-rules.md §4 BR-DH-10…13, 16 và GAP-06",
+      "gap": "Không nêu dữ liệu giờ thực tế đến từ đâu (chỉ có bảng route_leg_actuals với nguồn DEVICE hoặc MANUAL) và không có đặc tả nạp dữ liệu chấm công.",
+      "handling": "tạo issue làm rõ",
+      "note": "E08-20; E08-07 và E08-16 dựng đường vào bằng bảng actual, các giới hạn dài hạn kiểm bằng dữ liệu thử cho đến khi có phản hồi."
+    },
+    {
+      "spec": "screens/SCR-07-02-driver-hours-check.md §4 L7 'tuyến không gắn thỏa thuận'",
+      "gap": "Nhắc cờ thỏa thuận cho mức 310h/3.400h nhưng mô hình dữ liệu đích không có cột hay bảng lưu cờ này.",
+      "handling": "tạo issue làm rõ",
+      "note": "E08-20; E08-08b nhận cờ agreementApplied làm tham số đầu vào để không phụ thuộc cách lưu."
+    },
+    {
+      "spec": "rules/business-rules.md §4 BR-DH-13",
+      "gap": "Giờ làm thêm (時間外) được nêu tách khỏi giờ ràng buộc nhưng không định nghĩa cách tính từ dữ liệu giờ làm.",
+      "handling": "tạo issue làm rõ",
+      "note": "E08-20; E08-09 nhận tổng giờ làm thêm đã tính sẵn."
+    },
+    {
+      "spec": "rules/business-rules.md §6 và database/prototype-vs-design-gaps.md GAP-06",
+      "gap": "Hai spec đặt hai tên cột khác nhau cho ngưỡng 44h/tuần: drive_avg2week_min (business-rules §6, SCR-07-02) và drive_avg2week_per_week_min (data-model-target §4.2, GAP-06).",
+      "handling": "giả định",
+      "note": "E02-05 đã dùng drive_avg2week_per_week_min = 2640 theo data-model-target; E08-10 đọc cột này."
+    },
+    {
+      "spec": "database/data-model-target.md §4.7 route_versions và database/prototype-vs-design-gaps.md GAP-31",
+      "gap": "GAP-31 yêu cầu lưu kết quả kiểm theo version nhưng route_versions không có cột để lưu.",
+      "handling": "giả định",
+      "note": "Thêm cột check_result (jsonb) ở E08-12b, sau khi route_versions được tạo ở E02-10."
+    },
+    {
+      "spec": "rules/business-rules.md §4 BR-DH-09",
+      "gap": "Prototype ghi 'chưa xét cặp ngày với ngày sau' nhưng không nói thiết kế đích có xét hay không.",
+      "handling": "giả định",
+      "note": "Giả định xét cả hai chiều (E08-06), vì quy định áp cho mọi cặp hai ngày liên tiếp."
+    },
+    {
+      "spec": "screens/SCR-07-02-driver-hours-check.md Prototype khác thiết kế 8",
+      "gap": "Timeline cố định 04:00–24:00 làm tuyến qua nửa đêm bị cắt, spec không nói thiết kế đích cho trục thời gian.",
+      "handling": "giả định",
+      "note": "Trục thời gian theo giờ bắt đầu và kết thúc của tuyến (E08-17a); tuyến vắt qua nửa đêm tính vào ngày bắt đầu khi gom giờ (E08-07b)."
+    },
+    {
+      "spec": "database/data-model-target.md §4.7 route_leg_actuals",
+      "gap": "Không nêu vai trò nào được ghi giờ thực tế và ai là nguồn DEVICE.",
+      "handling": "giả định",
+      "note": "R-PLN ghi nguồn MANUAL; DEVICE do thiết bị tài xế qua SCR-07-04, ngoài phạm vi (E08-16); xác nhận ở E08-20."
+    },
+    {
+      "spec": "screens/SCR-07-03-route-publish.md Technical Appendix, PREMISE.md D-06",
+      "gap": "Vai trò duyệt cờ 延長条件 là R-APR chỉ ở mức suy luận vì Q21 chưa trả lời.",
+      "handling": "giả định",
+      "note": "E08-14 dùng R-PLN đề xuất, R-APR duyệt; xác nhận ở E08-19."
+    }
+  ]
+}

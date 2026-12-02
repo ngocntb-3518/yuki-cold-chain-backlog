@@ -1,0 +1,677 @@
+{
+  "epic": {
+    "id": "E07",
+    "title": "Giám sát nhiệt và cảnh báo HACCP",
+    "goal": "QC nhập file CSV của logger nhiệt, hệ thống đánh giá từng lần đo theo ngưỡng 3 dải nhiệt có version, chống nhập trùng file bằng SHA-256, lưu file gốc, báo dòng lỗi, sinh alarm cho mỗi đợt vượt ngưỡng và quản lý hạn review lần đầu 15 phút; alarm cần xử lý tiếp được mở thành case sai lệch HACCP có duyệt theo mức độ.",
+    "specs": [
+      "screens/SCR-08-01-logger-import.md",
+      "screens/SCR-08-02-alarm-queue.md",
+      "adr/ADR-008-logger-csv-import-hash-dedup.md",
+      "rules/business-rules.md §3 (BR-TP-01…07), §7 (BR-HA-01)",
+      "database/prototype-vs-design-gaps.md GAP-08, GAP-09, GAP-20, GAP-23, GAP-27, GAP-33",
+      "database/data-model-target.md §4.5"
+    ],
+    "constraint": "ngưỡng 3 dải nhiệt có version"
+  },
+  "issues": [
+    {
+      "id": "E07-01",
+      "title": "Ràng buộc chống alarm trùng và giới hạn cột cập nhật của temp_alarms",
+      "role": "DB",
+      "specs": [
+        "database/data-model-target.md §4.5, §5 temp_alarms",
+        "GAP-20",
+        "GAP-09",
+        "adr/ADR-008-logger-csv-import-hash-dedup.md Hệ quả"
+      ],
+      "summary": "Bổ sung vào temp_alarms (đã mở rộng cột ở E02-09) ràng buộc duy nhất (logger_id, first_at) để file xuất lại không tạo alarm trùng, và thu hẹp quyền update của ứng dụng chỉ còn các cột xác nhận review.",
+      "acceptance": [
+        "Chèn hai alarm cùng (logger_id, first_at) bị DB từ chối (ràng buộc đề xuất ở ADR-008).",
+        "Vai trò ứng dụng chỉ cập nhật được acknowledged_at và acknowledged_by, và chỉ khi acknowledged_at đang null; update các cột khác bị từ chối.",
+        "Dữ liệu alarm hiện có thỏa ràng buộc mới hoặc được báo cáo trùng trước khi migration chạy, không mất dòng nào."
+      ],
+      "scope": 2,
+      "complexity": 2,
+      "why_scope": "Một bảng có migration (một ràng buộc unique và quyền theo cột).",
+      "why_complexity": "Hai ràng buộc đơn giản, nguồn rõ ở ADR-008 và SCR-08-02 Security Surface; chỉ cần xử lý dữ liệu cũ trùng.",
+      "constraint": null,
+      "depends_on": [
+        "E02-09"
+      ]
+    },
+    {
+      "id": "E07-02",
+      "title": "Hàm thuần parseLoggerCsv theo bản thiết kế: dòng lỗi có mã lý do",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §3 BR-TP-05",
+        "screens/SCR-08-01-logger-import.md §4, §6",
+        "GAP-27",
+        "GAP-33",
+        "TC-TP-04"
+      ],
+      "summary": "Viết lại hàm phân tích CSV logger (timestamp,temperature) thành hàm thuần trả về các lần đo hợp lệ và danh sách dòng lỗi gồm số dòng, nội dung, mã lý do. Nhiệt độ để trống, không phải số, thiếu hoặc thừa cột, timestamp không đọc được đều là dòng lỗi.",
+      "acceptance": [
+        "Dòng nhiệt độ trống (ví dụ '2026-10-19T00:00:00+09:00,') không thành 0 ℃ mà vào danh sách lỗi với lý do nhiệt độ trống (GAP-27).",
+        "Dòng có hơn 2 cột (ví dụ '…,3,8') là dòng lỗi lý do số cột không đúng, không được đọc thành 3 ℃ (GAP-33).",
+        "Dòng tiêu đề bắt đầu bằng 'timestamp' (không phân biệt hoa thường) và dòng trống bị bỏ qua, không tính lỗi; chấp nhận BOM UTF-8 ở đầu file.",
+        "Ca TC-TP-04 (5 dòng, dòng 3 'bad,line') cho rejected=[3] và các dòng còn lại vẫn được xử lý; số dòng tính theo 1-based."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một hàm thuần kèm bộ test đơn vị, không đụng DB hay giao diện nên S=2 theo mức 'một đơn vị trọn vẹn'.",
+      "why_complexity": "Có nhiều nhánh lỗi với nguồn rõ (GAP-27, GAP-33, BR-TP-05), cần giữ hành vi hợp lệ cũ nên C=3.",
+      "constraint": null,
+      "depends_on": []
+    },
+    {
+      "id": "E07-03",
+      "title": "Chuẩn hóa múi giờ của timestamp trong file logger",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-08-01-logger-import.md §6 múi giờ",
+        "rules/business-rules.md §3 Múi giờ",
+        "adr/ADR-008-logger-csv-import-hash-dedup.md Hệ quả",
+        "database/data-model-target.md §4.3 loggers.device_tz"
+      ],
+      "summary": "Viết hàm thuần đổi timestamp trong file logger sang thời điểm tuyệt đối. Timestamp có offset dùng đúng offset; timestamp không có offset được hiểu theo múi giờ khai báo của logger (device_tz), mặc định Asia/Tokyo, không bao giờ theo múi giờ máy chủ.",
+      "acceptance": [
+        "Cùng một file, kết quả không đổi khi chạy test dưới TZ=UTC, TZ=Asia/Tokyo và TZ=America/New_York.",
+        "Timestamp có offset (ví dụ +09:00) giữ đúng thời điểm; timestamp không offset với device_tz = Asia/Tokyo ra cùng thời điểm với bản có +09:00.",
+        "device_tz không hợp lệ làm cả file bị từ chối với lý do rõ ràng, không đoán."
+      ],
+      "scope": 1,
+      "complexity": 3,
+      "why_scope": "Một hàm nhỏ duy nhất, chỉ nhận chuỗi và tên múi giờ.",
+      "why_complexity": "Rủi ro nằm ở các ca biên múi giờ và việc không phụ thuộc môi trường chạy, có nhiều nhánh có nguồn rõ nên C=3.",
+      "constraint": null,
+      "depends_on": []
+    },
+    {
+      "id": "E07-04",
+      "title": "Đánh giá nhiệt và gom đợt vượt ngưỡng theo version chính sách hiệu lực tại thời điểm đo",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §3 BR-TP-01, BR-TP-06, TC-TP-01",
+        "GAP-20",
+        "GAP-03",
+        "adr/ADR-003-versioned-thresholds-as-data.md"
+      ],
+      "summary": "Hàm thuần nhận các lần đo và danh sách version ngưỡng của dải nhiệt (do E02-03 cung cấp), chọn version theo thời điểm của từng lần đo rồi gom các lần đo vượt ngưỡng liên tiếp thành đợt (excursion) với thời điểm đầu/cuối, đỉnh, số lần đo và thời lượng.",
+      "acceptance": [
+        "Ngưỡng luôn đọc từ dữ liệu version, không có số 15,0/25,0/0,0/5,0/−18,0 viết cứng trong mã quy tắc; lần đo trước ngày hiệu lực dùng version cũ, từ ngày hiệu lực dùng version mới; không có version hiệu lực thì trả lỗi rõ ràng.",
+        "Các lần đo ngoài khoảng đạt liên tiếp (sau khi sắp theo thời gian) thành một đợt; một lần đo đạt thì đóng đợt (BR-TP-06); đợt có firstAt, lastAt, peak, count, duration_s và version đã dùng.",
+        "Đợt không vắt qua ranh giới hai version và không lẫn hai hướng vượt: gặp đổi version hoặc đổi hướng thì đóng đợt và mở đợt mới (giả định ghi ở spec_gaps).",
+        "Biên TC-TP-01 đúng cho 3 dải (冷蔵 5,0 đạt và 5,1 không; 冷凍 −18,0 đạt và −17,9 không; 常温 15,0 và 25,0 đạt) và ca TC-TP-04 cho 1 đợt peak 7,1 count 2."
+      ],
+      "constraint": "ngưỡng 3 dải nhiệt có version",
+      "depends_on": [
+        "E07-02",
+        "E07-03",
+        "E02-03"
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một hàm thuần kèm bộ test đơn vị; việc chọn version dùng lại hàm của E02-03.",
+      "why_complexity": "Nhiều quy tắc có nguồn rõ nhưng phải tự định nghĩa ca biên chưa có test ở bản mẫu (peak khi lẫn hai hướng, đợt qua ranh giới version, GAP-20)."
+    },
+    {
+      "id": "E07-05",
+      "title": "Chống nhập trùng file bằng SHA-256 (idempotent)",
+      "role": "BE",
+      "specs": [
+        "adr/ADR-008-logger-csv-import-hash-dedup.md Quyết định 3",
+        "GAP-08",
+        "GAP-13",
+        "screens/SCR-08-01-logger-import.md §4 Branches 'File trùng hash'"
+      ],
+      "summary": "Tính SHA-256 trên byte gốc của file, tra bảng logger_files; file đã có hash thì không xử lý lại, không sinh alarm và trả kết quả của lần nhập trước kèm thời điểm, người nhập. Hai upload đồng thời cùng file chỉ một bên được xử lý.",
+      "acceptance": [
+        "Upload lại đúng file đã nhập trả kết quả lần đầu (số dòng đọc, dòng lỗi, số alarm) và bản ghi lịch sử trạng thái bỏ qua; số alarm trong DB không đổi.",
+        "Hai request đồng thời cùng file: đúng một bản ghi logger_files và một bộ alarm được tạo, request còn lại nhận kết quả của bản ghi đó.",
+        "Hash tính trên byte của file, nên cùng nội dung khác tên file vẫn bị coi là trùng."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một dịch vụ kèm test, chỉ làm việc với bảng logger_files.",
+      "why_complexity": "Có nhánh trùng, hợp lệ và đồng thời, phải dựa vào ràng buộc unique của DB thay vì kiểm tra rồi ghi (race), nguồn ADR-008 rõ.",
+      "constraint": null,
+      "depends_on": [
+        "E02-09"
+      ]
+    },
+    {
+      "id": "E07-06",
+      "title": "Lưu file gốc logger vào kho đối tượng có khóa chống sửa",
+      "role": "BE",
+      "specs": [
+        "adr/ADR-008-logger-csv-import-hash-dedup.md Quyết định 3",
+        "architecture/architecture.md §2 'Lưu file', §6",
+        "database/data-model-target.md P7",
+        "GAP-08"
+      ],
+      "summary": "Ghi nguyên văn file CSV đã nhận vào object storage vùng Tokyo, lưu khóa đối tượng vào logger_files.storage_key và đảm bảo file đã ghi không bị ghi đè hay xóa bởi ứng dụng. Thao tác đọc lại file gốc theo hash dùng cho điều tra HACCP.",
+      "acceptance": [
+        "Sau khi nhập, tải lại từ storage_key cho ra file có SHA-256 trùng với bản ghi.",
+        "Ứng dụng không có quyền ghi đè hoặc xóa đối tượng đã lưu (kiểm bằng thử ghi đè bị từ chối).",
+        "Lỗi lưu file làm cả lần nhập thất bại, không để lại bản ghi logger_files hay alarm mồ côi."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một dịch vụ tích hợp kho đối tượng kèm test.",
+      "why_complexity": "Phải đồng bộ giữa kho đối tượng và DB khi lỗi nửa chừng, kèm chính sách khóa đối tượng; chi tiết hạ tầng còn là suy luận trong architecture §6.",
+      "constraint": null,
+      "depends_on": [
+        "E02-09",
+        "E01-02"
+      ]
+    },
+    {
+      "id": "E07-07",
+      "title": "Luồng nhập logger: kiểm file, đánh giá, tạo alarm trong một giao dịch",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-08-01-logger-import.md §4, §6, Technical Appendix",
+        "rules/business-rules.md §3 BR-TP-05…06",
+        "architecture/architecture.md §4.2",
+        "adr/ADR-008-logger-csv-import-hash-dedup.md"
+      ],
+      "summary": "Dịch vụ và API nhận file CSV của logger, kiểm tra file, đánh giá nhiệt độ và tạo alarm mà không để dữ liệu nửa chừng. Gồm cả API lịch sử các lần nhập.",
+      "acceptance": [
+        "Nhập mẫu 4 dòng với DL-C01 (5,6 và 6,4 ℃ vượt ngưỡng 5,0) trả đúng readings 4, dòng lỗi rỗng, 1 alarm có peak 6,4 ℃.",
+        "Chỉ R-QC được nhập; R-QC, R-MGR, R-AUD xem được lịch sử; vai trò khác nhận 403."
+      ],
+      "constraint": "ngưỡng 3 dải nhiệt có version",
+      "depends_on": [
+        "E02-01",
+        "E02-09",
+        "E07-01",
+        "E07-02",
+        "E07-03",
+        "E07-04",
+        "E07-05",
+        "E07-06",
+        "E03-04"
+      ],
+      "subs": [
+        {
+          "id": "E07-07a",
+          "title": "Dịch vụ import: giao dịch logger_files, alarm và audit",
+          "role": "BE",
+          "acceptance": [
+            "Logger lấy từ master loggers; logger không có trong master trả UNKNOWN_LOGGER (422), dải nhiệt suy từ master, không từ bảng hằng số trong mã.",
+            "Bản ghi logger_files, các alarm và audit LOGGER_IMPORT được ghi trong cùng một giao dịch; ép lỗi ở bước cuối thì không còn bản ghi nào.",
+            "Mỗi alarm ghi temp_policy_id, logger_file_id và duration_s; file không có đợt vượt ngưỡng cho kết quả 0 alarm và không insert alarm."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một dịch vụ điều phối nhiều bước trên các bảng đã có.",
+          "why_complexity": "Nhiều bước ghi phải nguyên tử, gap GAP-10 chỉ rõ prototype ghi lỏng lẻo nên cần đồng bộ nhiều tầng.",
+          "constraint": "ngưỡng 3 dải nhiệt có version"
+        },
+        {
+          "id": "E07-07b",
+          "title": "API upload file và API lịch sử nhập, kiểm file ở cấp file",
+          "role": "BE",
+          "acceptance": [
+            "POST /api/logger-files (multipart) từ chối file sai đuôi .csv, quá 5 MB, hoặc không phải UTF-8 (Shift_JIS/CP932 bị từ chối, không tự đoán) với mã lỗi riêng cho từng trường hợp.",
+            "Tên file lệch mẫu logger-{mã}-{yyyymmdd}.csv chỉ trả cảnh báo, không chặn.",
+            "GET /api/logger-files trả lịch sử mới nhất trước, 50 dòng mỗi trang, gồm tên file, hash, logger, người nhập, thời điểm, số dòng đọc/lỗi/alarm, trạng thái."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Hai endpoint kèm test trong cùng một module.",
+          "why_complexity": "Nhiều quy tắc kiểm file nhưng giá trị 5 MB, UTF-8, mẫu tên file đang là mặc định chờ xác nhận (xem E07-20) nên C=3.",
+          "constraint": null
+        }
+      ]
+    },
+    {
+      "id": "E07-08",
+      "title": "Loại alarm trùng khi file xuất lại có reading cũ",
+      "role": "BE",
+      "specs": [
+        "adr/ADR-008-logger-csv-import-hash-dedup.md Hệ quả 'Xấu / rủi ro'",
+        "adr/ADR-008 Phương án đã bỏ (khóa logic)"
+      ],
+      "summary": "File logger xuất lại có thêm dòng mới sẽ có hash khác nhưng trùng reading cũ. Khi tạo alarm, nếu đã có alarm cùng (logger, first_at) thì bỏ qua đợt đó, đếm riêng số đợt bị bỏ qua và báo trong kết quả import.",
+      "acceptance": [
+        "Nhập file A rồi file A' (A cộng thêm dòng mới, hash khác): chỉ đợt mới sinh alarm, đợt đã có không bị tạo lại.",
+        "Kết quả import trả số alarm mới và số đợt trùng bị bỏ qua; số đợt bỏ qua cũng được ghi vào audit.",
+        "Đợt đã có alarm nhưng kéo dài thêm ở file mới không làm sửa alarm cũ (giả định ghi ở spec_gaps)."
+      ],
+      "scope": 1,
+      "complexity": 3,
+      "why_scope": "Một điểm chèn alarm trong dịch vụ import.",
+      "why_complexity": "Cần chốt hành vi khi đợt kéo dài giữa hai file, spec chỉ nêu ràng buộc duy nhất ở mức suy luận.",
+      "constraint": null,
+      "depends_on": [
+        "E07-01",
+        "E07-07"
+      ]
+    },
+    {
+      "id": "E07-09",
+      "title": "Hàm thuần tính hạn review 15 phút và trạng thái alarm theo giờ dịch vụ",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-08-02-alarm-queue.md §4 Branches, Vòng đời alarm",
+        "rules/business-rules.md §3 BR-TP-07",
+        "GAP-23",
+        "TC-TP-05"
+      ],
+      "summary": "Hàm thuần nhận thời điểm tạo alarm, thời điểm hiện tại, thời điểm review (nếu có) và cấu hình, trả về hạn review, trạng thái (trong hạn, quá hạn, ngoài giờ dịch vụ, đã review đúng hạn/trễ). Mốc tính từ lúc alarm được tạo khi import.",
+      "acceptance": [
+        "Alarm tạo lúc T trong giờ dịch vụ, chưa review đến T+15′01″ thì overdue=true (TC-TP-05); đúng T+15′00″ vẫn chưa quá hạn.",
+        "Alarm tạo ngoài giờ dịch vụ (mặc định 06:00–22:00 JST) có hạn là giờ mở dịch vụ kế tiếp cộng 15 phút và không bị tính quá hạn trước mốc đó.",
+        "Review sau hạn đánh dấu reviewedLate, review không bao giờ sửa lại được; hàm không đọc đồng hồ hệ thống."
+      ],
+      "scope": 1,
+      "complexity": 3,
+      "why_scope": "Một hàm thuần kèm test.",
+      "why_complexity": "Nhiều nhánh có nguồn rõ (trong hạn, quá hạn, ngoài giờ, qua nửa đêm) nhưng giờ dịch vụ là giá trị mặc định chờ xác nhận.",
+      "constraint": null,
+      "depends_on": []
+    },
+    {
+      "id": "E07-10",
+      "title": "Tham số cấu hình SLA review và giờ dịch vụ có version",
+      "role": "DB",
+      "specs": [
+        "GAP-23",
+        "rules/business-rules.md §6 'SLA review alarm'",
+        "screens/SCR-08-02-alarm-queue.md §4 'Alarm ngoài giờ dịch vụ'"
+      ],
+      "summary": "Lưu SLA review (15 phút), giờ mở/đóng dịch vụ và múi giờ nghiệp vụ thành tham số cấu hình có hiệu lực theo ngày thay cho hằng số trong mã, kèm migration và seed giá trị mặc định.",
+      "acceptance": [
+        "Có bản ghi hiệu lực với sla_minutes=15, service_open=06:00, service_close=22:00, tz=Asia/Tokyo; seed chạy lặp lại không tạo trùng.",
+        "Đổi tham số bằng một bản ghi mới có effective_from tương lai không làm đổi hạn của alarm đã tạo (hạn tính theo cấu hình hiệu lực lúc alarm được tạo).",
+        "Không còn hằng số 15 phút hay 06:00/22:00 trong mã API và mã quy tắc."
+      ],
+      "scope": 2,
+      "complexity": 2,
+      "why_scope": "Một bảng kèm migration và seed.",
+      "why_complexity": "Cấu trúc đơn giản; vài ràng buộc hiệu lực theo ngày. Vị trí bảng chưa có trong mô hình dữ liệu đích nên ghi giả định ở spec_gaps.",
+      "constraint": null,
+      "depends_on": []
+    },
+    {
+      "id": "E07-11",
+      "title": "API danh sách alarm: sắp theo hạn, bộ lọc, tóm tắt, serverNow",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-08-02-alarm-queue.md §3 ⑫⑬, Technical Appendix, Prototype khác thiết kế 3, 4, 10",
+        "rules/business-rules.md §3 BR-TP-07"
+      ],
+      "summary": "GET /api/alarms?status=&logger=&zone= trả danh sách alarm kèm deadline, trạng thái, reviewedLate, serverNow và số đếm chưa review/quá hạn theo bộ lọc logger và dải nhiệt. Alarm chưa review sắp theo hạn tăng dần để alarm quá hạn lâu nhất ở đầu.",
+      "acceptance": [
+        "Mặc định trả alarm chưa review; bộ lọc trạng thái nhận chưa review, quá hạn, tất cả; giá trị lạ quay về chưa review.",
+        "Alarm chưa review sắp theo deadline tăng dần, alarm đã review xếp sau, phân trang ổn định.",
+        "Phản hồi có serverNow, deadline, overdue, reviewedLate, policy_version cho từng alarm và hai số đếm; lỗi DB trả mã lỗi chuẩn chung, không bọc trong phản hồi 200.",
+        "Chỉ R-QC, R-MGR, R-AUD đọc được."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một API đọc kèm test và dùng hàm tính hạn đã có.",
+      "why_complexity": "Phối hợp lọc, sắp xếp, phân trang, số đếm và phân quyền; vài nhánh có nguồn rõ.",
+      "constraint": null,
+      "depends_on": [
+        "E07-01",
+        "E07-09",
+        "E07-10",
+        "E03-04"
+      ]
+    },
+    {
+      "id": "E07-12",
+      "title": "API ghi nhận review lần đầu của alarm",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-08-02-alarm-queue.md §4, §6, Technical Appendix",
+        "rules/business-rules.md §3 BR-TP-07",
+        "GAP-09"
+      ],
+      "summary": "POST /api/alarms/{id}/ack ghi người và thời điểm review lần đầu bằng cập nhật có điều kiện acknowledged_at is null, ghi audit ALARM_ACK trong cùng giao dịch. Trả mã lỗi phân biệt được alarm không tồn tại, đã review và lỗi hệ thống.",
+      "acceptance": [
+        "Review lần đầu thành công trả 200; lần hai hoặc người khác bấm sau trả 409 ALREADY_ACKNOWLEDGED, dữ liệu review đầu không đổi.",
+        "id không tồn tại trả 404 và lỗi DB trả 500, không còn trả ALREADY_ACKNOWLEDGED cho mọi lỗi.",
+        "Chỉ R-QC được review; vai trò khác 403; chưa đăng nhập 401.",
+        "Bản ghi audit ALARM_ACK có người thực hiện và thời điểm, cùng giao dịch với cập nhật."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một API kèm test, một bảng.",
+      "why_complexity": "Cập nhật có điều kiện, nhiều mã lỗi và phân quyền, nguồn rõ ở SCR-08-02 mục 6.",
+      "constraint": null,
+      "depends_on": [
+        "E07-01",
+        "E03-04"
+      ]
+    },
+    {
+      "id": "E07-13",
+      "title": "Danh mục thông báo tiếng Nhật cho mã lỗi của import logger và alarm",
+      "role": "FE",
+      "specs": [
+        "screens/SCR-08-01-logger-import.md §6",
+        "screens/SCR-08-02-alarm-queue.md §6",
+        "architecture/architecture.md §7 NFR-LOC-01"
+      ],
+      "summary": "Tạo một danh mục dùng chung ánh xạ mã lỗi và lý do dòng lỗi sang câu tiếng Nhật cho SCR-08-01 và SCR-08-02, thay cho việc hiện mã tiếng Anh thô.",
+      "acceptance": [
+        "Mọi mã lỗi API của E07-07, E07-11, E07-12 có câu tiếng Nhật; mã chưa có câu hiện thông báo chung kèm mã tra cứu.",
+        "Test tự động quét: không có chuỗi mã thô (UNKNOWN_LOGGER, EMPTY_FILE, ALREADY_ACKNOWLEDGED…) hiện trực tiếp trên hai màn."
+      ],
+      "scope": 1,
+      "complexity": 1,
+      "why_scope": "Một bảng ánh xạ chuỗi.",
+      "why_complexity": "Khuôn mẫu rõ, chỉ là danh sách chuỗi; câu mặc định chờ BA xác nhận nên chỉ ghi nhận ở E07-20.",
+      "constraint": null,
+      "depends_on": []
+    },
+    {
+      "id": "E07-14",
+      "title": "Màn SCR-08-01 ロガー取込: chọn logger, upload file, kết quả",
+      "role": "FE",
+      "specs": [
+        "screens/SCR-08-01-logger-import.md §2…§7",
+        "wireframes/SCR-08-01.html",
+        "permissions/permissions-matrix.md SCR-08-01"
+      ],
+      "summary": "Dựng màn nhập logger: ô chọn logger, ô chọn file .csv, nút 取込・判定, khối kết quả với bảng dòng lỗi (行番号/内容/理由, tối đa 100 dòng, phần còn lại ほか {n} 件) và banner file trùng hash. Nút khóa và có chỉ báo khi đang gửi.",
+      "acceptance": [
+        "Sai đuôi file hiện 'CSV ファイルを選択してください' ngay ở client; nút 取込・判定 bị khóa khi chưa chọn logger hoặc file và khi đang gửi (không bấm đôi được).",
+        "Kết quả thành công hiện '取込 {n} 件、不正行 {a, b…|なし}、警報 {m} 件生成'; có dòng lỗi thì hiện bảng ⑦ đủ cột; file trùng hiện banner ⑧ kèm thời điểm và người nhập lần trước.",
+        "Khi alarmsCreated > 0 có liên kết sang SCR-08-02; màn chỉ hiện với R-QC cho phần nhập, R-MGR và R-AUD chỉ xem lịch sử.",
+        "Trường chọn có nhãn gắn với điều khiển (label/aria) và thông báo lỗi có role='alert'."
+      ],
+      "scope": 3,
+      "complexity": 2,
+      "why_scope": "Một màn nhiều trạng thái (mặc định, đang gửi, thành công, có dòng lỗi, trùng, lỗi) gọi API đã có, theo mức S=3.",
+      "why_complexity": "Giao diện hiển thị kết quả server tính sẵn, ít quy tắc phía client nên C=2.",
+      "constraint": null,
+      "depends_on": [
+        "E07-07",
+        "E07-13"
+      ]
+    },
+    {
+      "id": "E07-15",
+      "title": "Khối lịch sử nhập logger ⑨ trên SCR-08-01",
+      "role": "FE",
+      "specs": [
+        "screens/SCR-08-01-logger-import.md §3 ⑨, §6 giá trị mặc định ⑨"
+      ],
+      "summary": "Hiện bảng lịch sử các lần nhập: tên file, SHA-256 (8 ký tự đầu, tooltip đủ), logger, người nhập, thời điểm, số đọc/lỗi/alarm, trạng thái (取込済, 重複（スキップ）, 拒否), mới nhất trước, 50 dòng mỗi trang.",
+      "acceptance": [
+        "Thứ tự mới nhất trước, 50 dòng mỗi trang; chưa có lần nhập nào hiện '取込履歴はありません'.",
+        "Banner trùng hash ⑧ có liên kết dẫn tới dòng lịch sử tương ứng.",
+        "R-QC, R-MGR, R-AUD thấy bảng; vai trò khác không thấy."
+      ],
+      "scope": 2,
+      "complexity": 2,
+      "why_scope": "Một bảng hiển thị phân trang.",
+      "why_complexity": "Hiển thị dữ liệu server, vài nhánh trạng thái và phân quyền đơn giản.",
+      "constraint": null,
+      "depends_on": [
+        "E07-07",
+        "E07-13"
+      ]
+    },
+    {
+      "id": "E07-16",
+      "title": "Màn SCR-08-02 警報キュー: danh sách, đồng hồ 15 phút, ghi nhận review",
+      "role": "FE",
+      "specs": [
+        "screens/SCR-08-02-alarm-queue.md §2…§9",
+        "wireframes/SCR-08-02.html",
+        "permissions/permissions-matrix.md SCR-08-02"
+      ],
+      "summary": "Dựng màn hàng đợi alarm với bảng, bộ lọc, đồng hồ đếm ngược hạn review, tô đỏ alarm quá hạn và thao tác ghi nhận review lần đầu.",
+      "acceptance": [
+        "Màn hiện đúng thứ tự cột ロガー, 温度帯, 逸脱期間, ピーク, 警報生成, レビュー期限, レビュー theo spec và đúng bốn trạng thái ở bảng nhánh SLA.",
+        "Chỉ R-QC, R-MGR, R-AUD thấy màn; chỉ R-QC thấy nút ghi nhận review."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E07-11",
+        "E07-12",
+        "E07-13"
+      ],
+      "subs": [
+        {
+          "id": "E07-16a",
+          "title": "Bảng alarm, bộ lọc ⑫ và tóm tắt ⑬",
+          "role": "FE",
+          "acceptance": [
+            "Bộ lọc 未レビュー/期限超過/すべて, theo logger và dải nhiệt; mặc định 未レビュー; hai số tóm tắt '未レビュー {n} 件', '期限超過 {n} 件' đếm theo bộ lọc logger/dải nhiệt.",
+            "Trạng thái rỗng hiện '未レビューの警報はありません' hoặc '警報はありません' theo bộ lọc; trạng thái đang tải có chỉ báo.",
+            "Thời điểm hiển thị theo JST, định dạng MM/DD hh:mm."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Một màn bảng đơn giản có bộ lọc.",
+          "why_complexity": "Hiển thị dữ liệu server, logic lọc nằm ở API.",
+          "constraint": null
+        },
+        {
+          "id": "E07-16b",
+          "title": "Đồng hồ đếm ngược dùng serverNow, tô đỏ quá hạn, trạng thái ngoài giờ, trợ năng",
+          "role": "FE",
+          "acceptance": [
+            "Đồng hồ ⑨ hiệu chỉnh theo serverNow; đổi giờ máy khách không làm đỏ sai.",
+            "Quá hạn chưa review: dòng nền đỏ, '期限超過' đậm; ngoài giờ dịch vụ hiện '時間外（{MM/DD 06:15} まで）' và đếm ngược từ 06:00; đã review hiện giờ cùng '（期限内）' hoặc '（期限超過）' và không tô đỏ.",
+            "Chuyển sang quá hạn được thông báo một lần cho trình đọc màn hình (không dùng aria-live liên tục); trạng thái quá hạn không chỉ dựa vào màu."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một thành phần đồng hồ với bốn trạng thái hiển thị.",
+          "why_complexity": "Nhiều nhánh theo SCR-08-02 mục 4 và xử lý lệch đồng hồ khách/máy chủ, trợ năng cho cập nhật mỗi giây.",
+          "constraint": null
+        },
+        {
+          "id": "E07-16c",
+          "title": "Nút レビュー記録 và xử lý lỗi bằng tiếng Nhật",
+          "role": "FE",
+          "acceptance": [
+            "Chỉ R-QC thấy nút; bấm thành công hiện '初回レビューを記録しました', danh sách tải lại; nút khóa khi đang gửi.",
+            "409 hiện 'この警報は既にレビュー済みです', 401 hiện 'ログインが必要です', lỗi tải hiện '警報を読み込めませんでした。再読み込みしてください'."
+          ],
+          "scope": 1,
+          "complexity": 2,
+          "why_scope": "Một nút và một luồng gọi API.",
+          "why_complexity": "Vài nhánh lỗi đơn giản.",
+          "constraint": null
+        }
+      ]
+    },
+    {
+      "id": "E07-17",
+      "title": "Ràng buộc một lô chỉ thuộc một ca sai lệch đang mở và view các lô đang HOLD",
+      "role": "DB",
+      "specs": [
+        "database/data-model-target.md §4.5 deviation_case_lots, §3 (HOLD suy từ deviation_case_lots)",
+        "GAP-09",
+        "rules/business-rules.md §7 BR-HA-01"
+      ],
+      "summary": "Trên bảng deviation_case_lots (tạo ở E02-09) thêm ràng buộc để một lô không thể nằm trong hai ca đang mở, và một view trả danh sách lô đang HOLD cho phân bổ dùng. Trạng thái HOLD suy ra từ bảng này, không sửa trạng thái lô tại chỗ.",
+      "acceptance": [
+        "Chèn một lô vào ca thứ hai khi ca đầu chưa có released_at bị DB từ chối.",
+        "View trả đúng các lô đang HOLD; lô đóng ca (có released_at) không còn trong view.",
+        "Phân bổ loại lô thuộc view này khỏi ứng viên (kiểm ở E07-19a và E10-09b)."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E02-09"
+      ],
+      "scope": 1,
+      "complexity": 3,
+      "why_scope": "Một ràng buộc và một view trên một bảng.",
+      "why_complexity": "Ràng buộc duy nhất có điều kiện và phải đồng bộ với truy vấn ứng viên phân bổ ở tầng khác."
+    },
+    {
+      "id": "E07-18",
+      "title": "Hàm thuần máy trạng thái ca sai lệch và yêu cầu duyệt theo mức độ",
+      "role": "BE",
+      "specs": [
+        "rules/business-rules.md §7 BR-HA-01",
+        "database/data-model-target.md §4.5 deviation_cases",
+        "GAP-09",
+        "permissions/permissions-matrix.md"
+      ],
+      "summary": "Hàm thuần quyết định các bước chuyển trạng thái hợp lệ của ca sai lệch và danh sách vai trò phải duyệt theo mức độ: mọi mức do QC duyệt, mức 3 thêm R-MGR duyệt gỡ cách ly lô.",
+      "acceptance": [
+        "Bước chuyển không nằm trong bảng chuyển hợp lệ trả lỗi INVALID_TRANSITION; ca chỉ đóng được khi mọi bước bắt buộc đã có sự kiện.",
+        "Mức 1–2 yêu cầu duyệt QC; mức 3 yêu cầu thêm duyệt R-MGR trước khi gỡ cách ly lô; người duyệt phải khác người đề xuất.",
+        "Bảng chuyển trạng thái và định nghĩa 3 mức độ là tham số dữ liệu, không viết cứng trong hàm (giả định ghi ở spec_gaps)."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một hàm thuần kèm test.",
+      "why_complexity": "Nhiều nhánh theo mức độ và vai trò, nguồn có nhưng thứ tự chuyển trạng thái và định nghĩa mức độ phải giả định.",
+      "constraint": null,
+      "depends_on": []
+    },
+    {
+      "id": "E07-19",
+      "title": "API mở ca sai lệch, giữ lô, duyệt và gỡ giữ lô",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-08-02-alarm-queue.md Technical Appendix ⑭",
+        "database/data-model-target.md §4.4 approval_requests, §4.5",
+        "rules/business-rules.md §7 BR-HA-01",
+        "GAP-09"
+      ],
+      "summary": "POST /api/alarms/{id}/deviation-case mở ca, giữ các lô liên quan, ghi sự kiện từng bước; việc gỡ cách ly lô thuộc ca mức cao đi qua phiếu duyệt. Màn hình quản lý ca (SCR-08-03) chưa có spec nên không nằm trong phạm vi.",
+      "acceptance": [
+        "Mở ca trong một giao dịch: tạo ca, giữ lô, sự kiện đầu tiên và audit; lô trong ca không còn xuất hiện trong kết quả phân bổ.",
+        "Chỉ alarm đã được review lần đầu mới mở được ca; alarm đã có ca đang mở trả lỗi, không tạo ca thứ hai."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E07-17",
+        "E07-18",
+        "E07-12",
+        "E03-06"
+      ],
+      "subs": [
+        {
+          "id": "E07-19a",
+          "title": "Mở ca và giữ lô trong một giao dịch",
+          "role": "BE",
+          "acceptance": [
+            "Giao dịch gồm ca, deviation_case_lots, sự kiện mở ca, audit; ép lỗi ở bước cuối thì không còn bản ghi nào.",
+            "Alarm chưa review hoặc đã có ca đang mở bị từ chối với mã lỗi riêng; chỉ R-QC mở được ca.",
+            "Lô bị giữ không xuất hiện trong ứng viên của phân bổ (kiểm qua view của E07-17)."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một API kèm test ghi vài bảng.",
+          "why_complexity": "Giao dịch nhiều bảng, vài nhánh từ chối, nguồn BR-HA-01 và data-model rõ.",
+          "constraint": null
+        },
+        {
+          "id": "E07-19b",
+          "title": "Ghi bước xử lý, duyệt theo mức độ và gỡ giữ lô qua phiếu duyệt",
+          "role": "BE",
+          "acceptance": [
+            "Mỗi bước (đo lại, cách ly, điều tra, hành động khắc phục, disposition, đóng) ghi một sự kiện chỉ thêm kèm actor và actor_role.",
+            "Hành động RELEASE_HIGH được đăng ký vào registry của dịch vụ duyệt E03-06; gỡ cách ly lô thuộc ca mức 3 tạo phiếu duyệt: chỉ R-MGR duyệt, người duyệt khác người đề xuất, lô chỉ gỡ khi phiếu APPROVED, trong cùng giao dịch với ghi sự kiện.",
+            "Hai người duyệt đồng thời cùng phiếu: một bên thành công, bên kia nhận 409."
+          ],
+          "scope": 2,
+          "complexity": 4,
+          "why_scope": "Một API kèm test, tích hợp với bảng phiếu duyệt dùng chung.",
+          "why_complexity": "Phê duyệt maker-checker, đồng thời và nhiều ca biên theo mức độ (thang C=4).",
+          "constraint": null
+        }
+      ]
+    },
+    {
+      "id": "E07-20",
+      "title": "Làm rõ với Khách hàng các giá trị mặc định của giám sát nhiệt",
+      "role": "BA",
+      "specs": [
+        "screens/SCR-08-02-alarm-queue.md §4 (giờ dịch vụ), §6",
+        "screens/SCR-08-01-logger-import.md §6",
+        "database/data-model-target.md §4.5 deviation_cases",
+        "PREMISE.md §1 Q02, §5 Q14"
+      ],
+      "summary": "Lập danh sách câu hỏi và chốt: giờ dịch vụ và mốc tính SLA (Q02), giới hạn file (5 MB, UTF-8, mẫu tên file), định nghĩa 3 mức độ sai lệch và bảng chuyển trạng thái hợp lệ của ca (Q14), cách xử lý đợt vượt ngưỡng kéo dài qua hai file.",
+      "acceptance": [
+        "Mỗi giá trị mặc định đang dùng trong E07-07b, E07-08, E07-09, E07-10, E07-18 có xác nhận hoặc giá trị thay thế bằng văn bản của Khách hàng.",
+        "Kết quả được cập nhật vào tham số cấu hình hoặc ghi chú spec tương ứng, không để mâu thuẫn giữa hai screen spec."
+      ],
+      "scope": 2,
+      "complexity": 1,
+      "why_scope": "Một đầu mối làm việc với khách về năm nhóm câu hỏi.",
+      "why_complexity": "Việc hỏi và ghi chép, không có logic phức tạp.",
+      "constraint": null,
+      "depends_on": []
+    }
+  ],
+  "not_covered": [
+    {
+      "spec": "screens: SCR-08-03 逸脱ケース (quản lý ca sai lệch)",
+      "reason": "Chưa có screen spec chi tiết (ngoài 8 màn lõi). E07 chỉ làm DB, quy tắc và API của ca (E07-17…E07-19)."
+    },
+    {
+      "spec": "LAB-1 F08-05…F08-07 (hồ sơ HACCP thiếu, vệ sinh, review ngày/tháng)",
+      "reason": "data-model-target §7 liệt kê là chưa thiết kế chi tiết, thuộc đợt thiết kế sau."
+    },
+    {
+      "spec": "SCR-11-02 thông báo alarm mới/quá hạn và leo thang alarm quá hạn",
+      "reason": "Chưa có spec; SCR-08-02 chỉ nêu là hướng thiết kế đích. GAP-23 ghi alarm quá hạn chỉ tô đỏ."
+    },
+    {
+      "spec": "Kết nối logger trực tuyến (OPT-1) và SLA tính từ lúc đọc",
+      "reason": "PREMISE §1 chốt nhập file CSV, ngoài phạm vi."
+    },
+    {
+      "spec": "SCR-01-04, SCR-01-06 (master logger và quản lý version ngưỡng nhiệt)",
+      "reason": "Thuộc E02; E07 chỉ đọc master loggers và version chính sách."
+    },
+    {
+      "spec": "SCR-00-02 ô '未レビューの温度警報' trên trang chủ",
+      "reason": "Màn trang chủ ngoài phạm vi 8 màn lõi."
+    }
+  ],
+  "spec_gaps": [
+    {
+      "spec": "screens/SCR-08-02-alarm-queue.md §4 'Alarm ngoài giờ dịch vụ'",
+      "gap": "Giờ dịch vụ 06:00–22:00 JST và câu '時間外' chỉ là mặc định suy luận; Q02 chưa có trả lời.",
+      "handling": "tạo issue làm rõ",
+      "note": "E07-20; trong lúc chờ, E07-09 và E07-10 dùng 06:00–22:00 JST làm tham số cấu hình."
+    },
+    {
+      "spec": "screens/SCR-08-01-logger-import.md §6",
+      "gap": "Giới hạn 5 MB, chỉ UTF-8, mẫu tên file logger-{mã}-{yyyymmdd}.csv, timestamp không offset coi là JST đều là mặc định chờ xác nhận.",
+      "handling": "tạo issue làm rõ",
+      "note": "E07-20; E07-07b dùng các giá trị mặc định này làm tham số cấu hình."
+    },
+    {
+      "spec": "database/data-model-target.md §4.5 deviation_cases",
+      "gap": "Liệt kê 8 trạng thái nhưng không nêu bảng chuyển hợp lệ và không định nghĩa 3 mức độ (Q14); BR-HA-01 chỉ nói mọi mức QC duyệt, mức cao thêm quản lý.",
+      "handling": "tạo issue làm rõ",
+      "note": "E07-20; E07-18 viết bảng chuyển trạng thái và định nghĩa mức độ thành dữ liệu cấu hình để đổi không cần sửa mã."
+    },
+    {
+      "spec": "adr/ADR-008-logger-csv-import-hash-dedup.md Hệ quả",
+      "gap": "Ràng buộc duy nhất (logger, first_at) chỉ là đề xuất suy luận; không nói xử lý khi một đợt vượt ngưỡng kéo dài thêm ở file xuất lại.",
+      "handling": "giả định",
+      "note": "Giả định: đã có alarm cùng (logger, first_at) thì bỏ qua đợt, không cập nhật alarm cũ (E07-01, E07-08); xác nhận ở E07-20."
+    },
+    {
+      "spec": "rules/business-rules.md §3 (peak) và GAP-20",
+      "gap": "Không nói cách gom khi các lần đo liên tiếp vượt ngưỡng ở hai hướng, hoặc khi đợt vắt qua ngày hiệu lực của hai version chính sách.",
+      "handling": "giả định",
+      "note": "Giả định: đổi hướng vượt hoặc đổi version thì đóng đợt và mở đợt mới, mỗi đợt một alarm (E07-04)."
+    },
+    {
+      "spec": "database/data-model-target.md (39 bảng) và rules/business-rules.md §6",
+      "gap": "SLA review và giờ dịch vụ cần tham số cấu hình có version nhưng mô hình đích không có bảng nào cho việc này (GAP-23 chỉ gợi ý bảng cấu hình chung).",
+      "handling": "giả định",
+      "note": "Giả định thêm một bảng tham số cấu hình có effective_from riêng cho SLA và giờ dịch vụ (E07-10)."
+    }
+  ]
+}

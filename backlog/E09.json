@@ -1,0 +1,307 @@
+{
+  "epic": {
+    "id": "E09",
+    "title": "Truy xuất nguồn gốc",
+    "goal": "QC hoặc CS nhập một khóa (lô, SKU, nhà cung cấp, xuất xứ gạo, mã bò 10 số) và thấy lô đi từ đâu tới, đã đi đâu, còn bao nhiêu tồn, và chỗ nào chuỗi liên kết bị đứt. Tìm đúng khóa, không khớp nhầm, và tìm được trên dữ liệu nhiều năm.",
+    "specs": [
+      "screens/SCR-09-01-trace-search.md",
+      "rules/business-rules.md §5.3 (BR-TR-01…04)",
+      "database/prototype-vs-design-gaps.md GAP-21, GAP-28",
+      "database/data-model-target.md §4.3, §5",
+      "permissions/permissions-matrix.md §3 (cột SCR-09-01)"
+    ],
+    "constraint": null
+  },
+  "issues": [
+    {
+      "id": "E09-01",
+      "title": "Chuẩn hóa và kiểm khóa tìm kiếm truy xuất",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-09-01-trace-search.md §4.1, §6",
+        "database/prototype-vs-design-gaps.md GAP-28",
+        "rules/business-rules.md §5.3 BR-TR-02, BR-TR-04"
+      ],
+      "summary": "Viết hàm thuần làm sạch khóa tìm và kiểm độ dài theo đúng thứ tự (làm sạch trước, kiểm sau), cộng cảnh báo cho khóa mã bò không đủ 10 chữ số. Sửa lỗi khóa chỉ gồm ký tự đặc biệt khớp mọi lô của prototype.",
+      "acceptance": [
+        "Bỏ các ký tự , ( ) * % trước, rồi mới kiểm độ dài từ 2 đến 100 ký tự; khóa như %% hoặc (( trả QUERY_TOO_SHORT chứ không khớp mọi lô.",
+        "Khóa mã bò gồm toàn chữ số nhưng không đủ 10 chữ số trả cảnh báo 「牛個体識別番号は10桁の数字です」, không tự sửa và vẫn cho tìm theo lô.",
+        "Test phủ khóa rỗng, một ký tự, %%, ((, 9 chữ số, 10 chữ số, 101 ký tự."
+      ],
+      "constraint": null,
+      "depends_on": [],
+      "scope": 1,
+      "complexity": 2,
+      "why_scope": "Một hàm thuần kèm test, một module.",
+      "why_complexity": "Vài validation và nhánh đơn giản, có nguồn rõ (GAP-28, BR-TRACE-02)."
+    },
+    {
+      "id": "E09-02",
+      "title": "API tra cứu truy xuất: 5 loại khóa, phân trang, downstream và số lượng",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-09-01-trace-search.md §3, §4.1, §6, Implementation Mapping",
+        "rules/business-rules.md §5.3 BR-TR-04",
+        "database/prototype-vs-design-gaps.md GAP-28",
+        "permissions/permissions-matrix.md §3 (cột SCR-09-01)"
+      ],
+      "summary": "Mở rộng GET /api/trace từ ô tự do khớp ba cột thành tìm theo loại khóa rõ ràng, lọc theo ngày nhập, phân trang có tổng số, và trả phần downstream cùng số lượng nhập, đã giữ, đã giao, còn tồn cho từng lô.",
+      "acceptance": [
+        "Mỗi loại khóa được so khớp đúng cách đã nêu ở §4.1; không còn OR gộp ba cột và không còn giới hạn 20 lô ngầm.",
+        "Chưa đăng nhập trả 401, vai không có quyền (ngoài R-QC, R-SLS, R-MGR, R-AUD) trả 403.",
+        "Truy vấn tham số hóa, khóa chứa ký tự đặc biệt không phá bộ lọc."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E09-01",
+        "E02-01",
+        "E03-01"
+      ],
+      "subs": [
+        {
+          "id": "E09-02a",
+          "title": "Truy vấn lô theo loại khóa, khoảng ngày nhập và phân trang",
+          "role": "BE",
+          "acceptance": [
+            "Loại khóa: lô (chứa, không phân biệt hoa thường), mã bò (bằng đúng), xuất xứ gạo (chứa), SKU (bằng đúng), nhà cung cấp (bằng đúng mã hoặc chứa tên); loại mặc định là lô, không tự nhận dạng loại khóa.",
+            "Lọc 入荷期間 theo lots.received_at; từ lớn hơn đến trả lỗi tham số.",
+            "Trả tổng số khớp và trang theo offset/limit, thứ tự received_at giảm dần rồi lot_code.",
+            "Test với khóa chứa ký tự đặc biệt và với nhiều lô cùng mã lô nhưng khác SKU hoặc nhà cung cấp."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một API truy vấn kèm test trên bảng lots và nhà cung cấp.",
+          "why_complexity": "Năm loại khóa với cách khớp khác nhau và lọc ngày, nguồn rõ (§4.1) nhưng nhiều nhánh."
+        },
+        {
+          "id": "E09-02b",
+          "title": "Dựng downstream, số lượng và che dữ liệu theo vai",
+          "role": "BE",
+          "acceptance": [
+            "Mỗi lô kèm các phân bổ (đơn, khách, số lượng, trạng thái đơn) và lịch sử nhận (khách, ngày giờ) mà không phát sinh một truy vấn cho mỗi lô.",
+            "Tóm tắt số lượng nhập, đã giữ, đã giao, còn tồn cho từng lô; dòng phân bổ của đơn chưa SHIPPED gắn nhãn 未納品.",
+            "R-QC, R-MGR, R-AUD thấy trường nhà cung cấp; R-SLS không thấy trường này."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một API dựng dữ liệu ghép từ allocations, delivery_history và lots.",
+          "why_complexity": "Nhiều nhánh dữ liệu (đã giao, chưa giao, che theo vai) và yêu cầu tránh N+1."
+        }
+      ]
+    },
+    {
+      "id": "E09-03",
+      "title": "Upstream và điểm đứt liên kết",
+      "role": "BE",
+      "specs": [
+        "screens/SCR-09-01-trace-search.md §3 ⑫ ⑭, §4.2",
+        "rules/business-rules.md §5.3 BR-TR-01…03",
+        "database/prototype-vs-design-gaps.md GAP-21"
+      ],
+      "summary": "Tính các điểm đứt liên kết theo bảng điều kiện §4.2 bằng hàm thuần, và dựng API upstream cho một lô: nhà cung cấp, ngày nhập, số lượng, đóng gói và ảnh kiểm nhập.",
+      "acceptance": [
+        "Mọi điều kiện của bảng §4.2 có test và cho đúng kết quả đứt hoặc không đứt.",
+        "API upstream chỉ trả cho vai được phép thấy nhà cung cấp."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E02-01"
+      ],
+      "subs": [
+        {
+          "id": "E09-03a",
+          "title": "Hàm thuần tính điểm đứt liên kết",
+          "role": "BE",
+          "acceptance": [
+            "Đứt khi lô lane bò thiếu mã 10 chữ số, lane gạo thiếu xuất xứ, nhà cung cấp trống hoặc 「（未入力）」, đơn SHIPPED mà không có dòng nhận cho lô.",
+            "Có phân bổ nhưng đơn chưa giao thì không đứt (nhãn 未納品); lane nội bộ không bắt buộc xuất xứ.",
+            "Trả danh sách lý do dạng 「連携切れ：{lý do}」 để giao diện hiển thị."
+          ],
+          "scope": 1,
+          "complexity": 3,
+          "why_scope": "Một hàm thuần kèm test (§4.2).",
+          "why_complexity": "Nhiều nhánh có nguồn rõ theo lane và theo trạng thái đơn."
+        },
+        {
+          "id": "E09-03b",
+          "title": "API upstream của một lô",
+          "role": "BE",
+          "acceptance": [
+            "Trả nhà cung cấp, ngày nhập, số lượng, tình trạng đóng gói và tham chiếu ảnh kiểm nhập của lô.",
+            "Kèm kết quả hàm điểm đứt; vai không được thấy nhà cung cấp nhận phản hồi đã che trường này.",
+            "Lô không tồn tại trả 404."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một API đọc kèm test, ghép dữ liệu từ lots, inspections, inspection_photos và suppliers.",
+          "why_complexity": "Nhiều nguồn dữ liệu và che dữ liệu theo vai, nguồn rõ."
+        }
+      ]
+    },
+    {
+      "id": "E09-04",
+      "title": "Chỉ mục tìm kiếm truy xuất",
+      "role": "DB",
+      "specs": [
+        "screens/SCR-09-01-trace-search.md Implementation Mapping (Hiệu năng) [Giả định Q07]",
+        "database/prototype-vs-design-gaps.md GAP-28 (Prototype khác thiết kế điểm 10 của SCR-09-01)"
+      ],
+      "summary": "Thiết kế và tạo các chỉ mục để tìm lô theo mã lô, xuất xứ gạo, mã bò, SKU, nhà cung cấp và ngày nhập không phải quét toàn bảng khi dữ liệu lớn dần. Tìm chứa chuỗi cần chỉ mục riêng vì B-tree thường không dùng được cho khớp ở giữa chuỗi.",
+      "acceptance": [
+        "Mỗi loại khóa trong E09-02a có chỉ mục phù hợp (khớp chứa chuỗi dùng chỉ mục trigram hoặc tương đương, khớp bằng đúng dùng B-tree).",
+        "EXPLAIN của từng truy vấn trên dữ liệu đủ lớn cho thấy dùng chỉ mục, không quét tuần tự.",
+        "Migration chạy được trên dữ liệu đã có và có bước hoàn tác."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E02-01",
+        "E09-02a"
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một migration chỉ mục trên vài cột của bảng lots và bảng nhà cung cấp.",
+      "why_complexity": "Phải chọn loại chỉ mục theo kiểu khớp và kiểm bằng kế hoạch truy vấn; nguồn nêu rõ yêu cầu nhưng cách làm do dev quyết."
+    },
+    {
+      "id": "E09-05",
+      "title": "Màn トレース検索 SCR-09-01",
+      "role": "FE",
+      "specs": [
+        "screens/SCR-09-01-trace-search.md §2, §3, §5, §7, §9, §10",
+        "permissions/permissions-matrix.md §3 (cột SCR-09-01)"
+      ],
+      "summary": "Dựng màn tra cứu: form tìm theo loại khóa, danh sách thẻ lô với downstream và số lượng, cây upstream/downstream và cảnh báo đứt liên kết. Màn chỉ đọc với mọi vai.",
+      "acceptance": [
+        "Mọi thông báo bằng tiếng Nhật theo §6, không còn mã thô như QUERY_TOO_SHORT.",
+        "R-SLS không thấy nhà cung cấp và cây upstream; R-QC, R-MGR, R-AUD thấy đầy đủ; vai khác không thấy màn.",
+        "Màn dùng được bằng bàn phím và đọc được bằng trình đọc màn hình ở các điểm chính (nhãn ô tìm, thông báo lỗi)."
+      ],
+      "constraint": null,
+      "depends_on": [
+        "E09-02",
+        "E09-03"
+      ],
+      "subs": [
+        {
+          "id": "E09-05a",
+          "title": "Form tìm và các trạng thái của kết quả",
+          "role": "FE",
+          "acceptance": [
+            "Ô ② có nhãn truy cập, chọn loại khóa ⑩ (mặc định ロット番号) và khoảng 入荷期間 ⑪; kiểm client khóa ≥ 2 ký tự (「2文字以上で入力してください」), cảnh báo mã bò, khoảng ngày sai (「期間の指定が正しくありません」).",
+            "Trạng thái loading (③ khóa), 「該当なし」, lỗi mạng và lỗi server hiển thị thông báo, không treo.",
+            "⑲ hiển thị tổng số khớp và ⑱ さらに表示 cho trang tiếp theo; lỗi có role=\"alert\"."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một form và vùng trạng thái trên một màn.",
+          "why_complexity": "Nhiều trạng thái và nhiều nhánh kiểm client có nguồn rõ (§5, §6)."
+        },
+        {
+          "id": "E09-05b",
+          "title": "Thẻ kết quả lô, downstream và số lượng",
+          "role": "FE",
+          "acceptance": [
+            "Thẻ ⑦-1…⑦-7 hiển thị mã lô, SKU, trạng thái (nhãn 可用/隔離中/廃棄), hạn, nhà cung cấp, vị trí, định danh bò/gạo hoặc 社内ロット.",
+            "⑧ ⑨ ⑮ ⑰ hiển thị phân bổ, lịch sử nhận, tồn hiện tại và số lượng; dòng chưa giao có nhãn 未納品; nhà cung cấp ⑦-5 ẩn với R-SLS.",
+            "Mã lô và đơn có liên kết sang màn lô và màn phân bổ; hai cột xuống một cột dưới 768 px."
+          ],
+          "scope": 2,
+          "complexity": 2,
+          "why_scope": "Một danh sách thẻ kết quả hiển thị trên một màn.",
+          "why_complexity": "Hiển thị dữ liệu với vài điều kiện ẩn theo vai, không có quy tắc nghiệp vụ."
+        },
+        {
+          "id": "E09-05c",
+          "title": "Cây upstream/downstream và cảnh báo đứt liên kết",
+          "role": "FE",
+          "acceptance": [
+            "⑫ hiển thị cây nhà cung cấp → lô (ngày nhập, số lượng, đóng gói, ảnh) và ⑬ cây lô → tồn → phân bổ → giao → khách; mở rộng và thu gọn bằng bàn phím.",
+            "⑭ hiển thị 「連携切れ：{lý do}」 cho từng điểm đứt do API trả về.",
+            "R-SLS không thấy ⑫."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một khối cây và cảnh báo trên cùng màn, gọi API upstream.",
+          "why_complexity": "Dựng cây nhiều tầng với trạng thái mở/thu gọn, che theo vai và điểm đứt."
+        }
+      ]
+    },
+    {
+      "id": "E09-06",
+      "title": "Làm rõ vai trò xem nhà cung cấp, nhãn và thứ tự kết quả tra cứu",
+      "role": "BA",
+      "specs": [
+        "screens/SCR-09-01-trace-search.md §3 ⑩ ⑭ ⑯, §6, §7.1",
+        "database/prototype-vs-design-gaps.md GAP-21"
+      ],
+      "summary": "Chốt với Khách hàng những điểm mà spec đang để dạng đề xuất và ảnh hưởng đến cách dựng tra cứu: R-SLS có được thấy nhà cung cấp không, nghĩa của khóa nhà cung cấp, thứ tự kết quả, và các câu thông báo tiếng Nhật.",
+      "acceptance": [
+        "Có quyết định ghi lại cho R-SLS: thấy hay không thấy nhà cung cấp và cây upstream.",
+        "Có quyết định về khóa nhà cung cấp (mã, tên, hoặc cả hai) và thứ tự mặc định của danh sách kết quả.",
+        "Các nhãn ⑩ ⑭ ⑯ và câu thông báo tiếng Nhật đánh dấu đề xuất ở §6 được duyệt; E09-02, E09-05 được cập nhật nếu khác giả định."
+      ],
+      "constraint": null,
+      "depends_on": [],
+      "scope": 1,
+      "complexity": 2,
+      "why_scope": "Một vòng trao đổi và cập nhật tài liệu trên một màn.",
+      "why_complexity": "Vài điểm cần quyết định, không có thuật toán."
+    }
+  ],
+  "not_covered": [
+    {
+      "spec": "screens/SCR-09-01-trace-search.md §3 ⑯ và §8 (SCR-09-02 回収ケース)",
+      "reason": "Nút chuyển sang thu hồi (F09-05) chưa dựng vì màn và bảng recall_cases, recall_items chưa có spec chi tiết; mở lại khi có SCR-09-02."
+    },
+    {
+      "spec": "database/data-model-target.md §7 (F09-01…03: rice_transactions, trace_links; F09-06 thông báo thu hồi)",
+      "reason": "Cấu trúc giao dịch gạo, liên kết lô nội bộ và thông báo thu hồi chưa thiết kế chi tiết; tra cứu dùng các cột sẵn có (rice_origin, beef_id, supplier)."
+    },
+    {
+      "spec": "screens/SCR-09-01-trace-search.md Implementation Mapping (mục tiêu 60 giây với dữ liệu 3 năm, Q07, NFR-PERF-02)",
+      "reason": "Đo hiệu năng với dữ liệu 3 năm cần dữ liệu thử và quality gate, thuộc nhóm kiểm thử và chất lượng (E10); E09-04 chỉ tạo chỉ mục và kiểm bằng kế hoạch truy vấn."
+    },
+    {
+      "spec": "Test E2E cho màn tra cứu",
+      "reason": "Theo quy ước chia việc, E2E thuộc nhóm kiểm thử và chất lượng (E10)."
+    }
+  ],
+  "spec_gaps": [
+    {
+      "spec": "screens/SCR-09-01-trace-search.md §4.1 (khóa 仕入先: chứa chuỗi trên lots.supplier) so với database/data-model-target.md §5 (lots.supplier_code → suppliers)",
+      "gap": "Mô hình đích thay lots.supplier bằng supplier_code khóa ngoại nên 'chứa chuỗi trên lots.supplier' không còn cột để so khớp.",
+      "handling": "giả định",
+      "note": "Khóa nhà cung cấp khớp bằng đúng supplier_code hoặc chứa chuỗi trên suppliers.name (không phân biệt hoa thường)."
+    },
+    {
+      "spec": "screens/SCR-09-01-trace-search.md §4 (Prototype khác thiết kế điểm 4) và §5 (partial)",
+      "gap": "Thiết kế đích bỏ giới hạn 20 và thêm phân trang nhưng không nói thứ tự kết quả và kích thước trang.",
+      "handling": "giả định",
+      "note": "Sắp theo received_at giảm dần rồi lot_code; trang mặc định 20 dòng, tối đa 100."
+    },
+    {
+      "spec": "screens/SCR-09-01-trace-search.md §3 ⑦-5 và §7.1 (R-SLS ẩn nhà cung cấp [Suy luận])",
+      "gap": "Việc ẩn nhà cung cấp với R-SLS chỉ là suy luận, 'chưa có nguồn, cần xác nhận' nhưng quyết định hình dạng phản hồi API.",
+      "handling": "tạo issue làm rõ",
+      "note": "Xem E09-06. Giả định tạm: ẩn trường nhà cung cấp và cây upstream với R-SLS."
+    },
+    {
+      "spec": "screens/SCR-09-01-trace-search.md §3 ⑭ (nhãn 連携切れ) và §6 (các câu tiếng Nhật [Suy luận])",
+      "gap": "Nhãn và câu thông báo là đề xuất chờ BA/khách duyệt.",
+      "handling": "tạo issue làm rõ",
+      "note": "Xem E09-06. Giả định tạm: dùng nguyên văn đề xuất trong spec."
+    },
+    {
+      "spec": "screens/SCR-09-01-trace-search.md §4.2 (điều kiện đơn SHIPPED không có dòng nhận) và Implementation Mapping",
+      "gap": "Spec so 'dòng nhận cho lô đó' nhưng không nói delivery_history liên kết tới lô bằng cột nào (mô hình đích chỉ nêu pod_ref, customer, SKU).",
+      "handling": "giả định",
+      "note": "Giả định delivery_history giữ tham chiếu lô như prototype (tra cứu hiện có hiển thị lịch sử nhận theo từng lô); cần xác nhận ở nhóm dữ liệu (E02)."
+    },
+    {
+      "spec": "database/data-model-target.md §5 (lots: unique theo supplier_code, sku_id, lot_code) so với screens/SCR-09-01-trace-search.md §4.1",
+      "gap": "Khi mã lô chỉ duy nhất theo nhà cung cấp và SKU, tìm theo mã lô có thể trả nhiều lô cùng mã; spec chưa nói cách phân biệt khi truy xuất để thu hồi.",
+      "handling": "giả định",
+      "note": "Thẻ lô luôn hiển thị kèm SKU và nhà cung cấp (⑦-2, ⑦-5) và kết quả không gộp các lô cùng mã."
+    }
+  ]
+}

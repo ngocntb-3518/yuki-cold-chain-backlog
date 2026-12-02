@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" width="760" height="440" role="img" aria-labelledby="t d">
+<title id="t">Burndown Sprint 1 (giả lập)</title>
+<desc id="d">Giờ còn lại theo ngày của Sprint 1, 2026-12-07 đến 2026-12-18. Lý tưởng từ 414 giờ về 0; thực tế còn 150 giờ cuối ngày 8 (lý tưởng 82.8 giờ). Dữ liệu giả lập.</desc>
+<style>
+  .bg { fill: #ffffff; }
+  .title { fill: #111827; font: 600 17px sans-serif; }
+  .sub { fill: #374151; font: 13px sans-serif; }
+  .axis { stroke: #374151; stroke-width: 1.5; }
+  .grid { stroke: #d1d5db; stroke-width: 1; }
+  .tick { fill: #374151; font: 12px sans-serif; }
+  .label { fill: #111827; font: 13px sans-serif; }
+  .ideal { stroke: #4b5563; stroke-width: 2.5; stroke-dasharray: 7 5; fill: none; }
+  .actual { stroke: #b45309; stroke-width: 3; fill: none; }
+  .dot-ideal { fill: #4b5563; }
+  .dot-actual { fill: #b45309; }
+  .note { fill: #111827; font: 12px sans-serif; }
+  .cut { stroke: #6b7280; stroke-width: 1; stroke-dasharray: 2 4; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #0d1117; }
+    .title, .label, .note { fill: #f0f6fc; }
+    .sub, .tick { fill: #c9d1d9; }
+    .axis { stroke: #c9d1d9; }
+    .grid { stroke: #30363d; }
+    .ideal { stroke: #b6bdc6; }
+    .actual { stroke: #fbbf24; }
+    .dot-ideal { fill: #b6bdc6; }
+    .dot-actual { fill: #fbbf24; }
+    .cut { stroke: #8b949e; }
+  }
+</style>
+<rect class="bg" x="0" y="0" width="760" height="440"/>
+<text class="title" x="78" y="28">Burndown Sprint 1 - giờ còn lại (dữ liệu giả lập)</text>
+<text class="sub" x="78" y="50">2026-12-07 đến 2026-12-18, cam kết 414 giờ, báo cáo cuối ngày 8</text>
+<line class="grid" x1="78" y1="362.0" x2="730" y2="362.0"/>
+<text class="tick" x="70" y="366.0" text-anchor="end">0</text>
+<line class="grid" x1="78" y1="303.6" x2="730" y2="303.6"/>
+<text class="tick" x="70" y="307.6" text-anchor="end">100</text>
+<line class="grid" x1="78" y1="245.2" x2="730" y2="245.2"/>
+<text class="tick" x="70" y="249.2" text-anchor="end">200</text>
+<line class="grid" x1="78" y1="186.8" x2="730" y2="186.8"/>
+<text class="tick" x="70" y="190.8" text-anchor="end">300</text>
+<line class="grid" x1="78" y1="128.4" x2="730" y2="128.4"/>
+<text class="tick" x="70" y="132.4" text-anchor="end">400</text>
+<line class="grid" x1="78" y1="70.0" x2="730" y2="70.0"/>
+<text class="tick" x="70" y="74.0" text-anchor="end">500</text>
+<text class="tick" x="78.0" y="382" text-anchor="middle">0</text>
+<text class="tick" x="143.2" y="382" text-anchor="middle">1</text>
+<text class="tick" x="208.4" y="382" text-anchor="middle">2</text>
+<text class="tick" x="273.6" y="382" text-anchor="middle">3</text>
+<text class="tick" x="338.8" y="382" text-anchor="middle">4</text>
+<text class="tick" x="404.0" y="382" text-anchor="middle">5</text>
+<text class="tick" x="469.2" y="382" text-anchor="middle">6</text>
+<text class="tick" x="534.4" y="382" text-anchor="middle">7</text>
+<text class="tick" x="599.6" y="382" text-anchor="middle">8</text>
+<text class="tick" x="664.8" y="382" text-anchor="middle">9</text>
+<text class="tick" x="730.0" y="382" text-anchor="middle">10</text>
+<line class="axis" x1="78" y1="70" x2="78" y2="362"/>
+<line class="axis" x1="78" y1="362" x2="730" y2="362"/>
+<text class="label" x="404.0" y="412" text-anchor="middle">Ngày làm việc của sprint (0 = trước ngày 1)</text>
+<text class="label" transform="translate(20 216.0) rotate(-90)" text-anchor="middle">Giờ còn lại (giờ)</text>
+<line class="cut" x1="599.6" y1="70" x2="599.6" y2="362"/>
+<text class="note" x="599.6" y="64" text-anchor="middle">báo cáo</text>
+<polyline class="ideal" points="78.0,120.2 143.2,144.4 208.4,168.6 273.6,192.8 338.8,216.9 404.0,241.1 469.2,265.3 534.4,289.5 599.6,313.6 664.8,337.8 730.0,362.0"/>
+<polyline class="actual" points="78.0,120.2 143.2,130.7 208.4,148.3 273.6,169.3 338.8,193.8 404.0,214.8 469.2,235.9 534.4,260.4 599.6,274.4"/>
+<circle class="dot-ideal" cx="78.0" cy="120.2" r="3.5"/>
+<circle class="dot-ideal" cx="143.2" cy="144.4" r="3.5"/>
+<circle class="dot-ideal" cx="208.4" cy="168.6" r="3.5"/>
+<circle class="dot-ideal" cx="273.6" cy="192.8" r="3.5"/>
+<circle class="dot-ideal" cx="338.8" cy="216.9" r="3.5"/>
+<circle class="dot-ideal" cx="404.0" cy="241.1" r="3.5"/>
+<circle class="dot-ideal" cx="469.2" cy="265.3" r="3.5"/>
+<circle class="dot-ideal" cx="534.4" cy="289.5" r="3.5"/>
+<circle class="dot-ideal" cx="599.6" cy="313.6" r="3.5"/>
+<circle class="dot-actual" cx="78.0" cy="120.2" r="4"/>
+<circle class="dot-actual" cx="143.2" cy="130.7" r="4"/>
+<circle class="dot-actual" cx="208.4" cy="148.3" r="4"/>
+<circle class="dot-actual" cx="273.6" cy="169.3" r="4"/>
+<circle class="dot-actual" cx="338.8" cy="193.8" r="4"/>
+<circle class="dot-actual" cx="404.0" cy="214.8" r="4"/>
+<circle class="dot-actual" cx="469.2" cy="235.9" r="4"/>
+<circle class="dot-actual" cx="534.4" cy="260.4" r="4"/>
+<circle class="dot-actual" cx="599.6" cy="274.4" r="4"/>
+<text class="note" x="589.6" y="262.4" text-anchor="end">Thực tế: 150 giờ</text>
+<text class="note" x="589.6" y="335.6" text-anchor="end">Lý tưởng: 82.8 giờ</text>
+<line class="ideal" x1="520" y1="84" x2="556" y2="84"/>
+<text class="label" x="564" y="88">Lý tưởng</text>
+<line class="actual" x1="520" y1="106" x2="556" y2="106"/>
+<text class="label" x="564" y="110">Thực tế (giả lập)</text>
+</svg>
