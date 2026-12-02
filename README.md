@@ -16,9 +16,10 @@
 |---|---|
 | Repo | https://github.com/ngocntb-3518/yuki-cold-chain-backlog |
 | GitHub Project | https://github.com/users/ngocntb-3518/projects/2 |
-| Báo cáo HTML của skill chấm SWP | [swp-report/swp-report.html](swp-report/swp-report.html) |
+| Báo cáo HTML của skill chấm SWP (trang web) | https://ngocntb-3518.github.io/yuki-cold-chain-backlog/swp-report/swp-report.html |
+| Báo cáo HTML trong repo (mã nguồn) | [swp-report/swp-report.html](swp-report/swp-report.html) |
 
-**Kiểm tra truy cập công khai:** Sẽ được kiểm tra sau khi đẩy lên GitHub.
+**Kiểm tra truy cập công khai:** Ngày 02/12/2026 đã mở thử repo, README, một issue, GitHub Project, trang báo cáo HTML (GitHub Pages) và ảnh burndown bằng yêu cầu HTTP không kèm thông tin đăng nhập; cả sáu đường dẫn đều trả về 200, và API công khai báo repo ở chế độ public với 248 issue. Đây là kiểm tra tương đương cửa sổ ẩn danh, chưa dùng cửa sổ ẩn danh của trình duyệt.
 
 ## Cấu trúc repo
 

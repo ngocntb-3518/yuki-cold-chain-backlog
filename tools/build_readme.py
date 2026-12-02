@@ -59,6 +59,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo-url", default="(điền sau khi tạo repo)")
     ap.add_argument("--project-url", default="(điền sau khi tạo Project)")
+    ap.add_argument("--report-url", default="(điền sau khi bật GitHub Pages)")
     ap.add_argument("--public-check", default="Chưa kiểm tra truy cập công khai.")
     args = ap.parse_args()
 
@@ -88,7 +89,8 @@ def main():
         "## Link", "",
         "| Mục | Đường dẫn |", "|---|---|",
         "| Repo | %s |" % args.repo_url, "| GitHub Project | %s |" % args.project_url,
-        "| Báo cáo HTML của skill chấm SWP | [swp-report/swp-report.html](swp-report/swp-report.html) |", "",
+        "| Báo cáo HTML của skill chấm SWP (trang web) | %s |" % args.report_url,
+        "| Báo cáo HTML trong repo (mã nguồn) | [swp-report/swp-report.html](swp-report/swp-report.html) |", "",
         "**Kiểm tra truy cập công khai:** %s" % args.public_check, "",
         "## Cấu trúc repo", "", "| File/thư mục | Nội dung |", "|---|---|",
     ]
