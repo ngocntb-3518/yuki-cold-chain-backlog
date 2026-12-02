@@ -54,7 +54,7 @@
       "end": "2027-01-29",
       "hours": 336,
       "swp": 56,
-      "leaves": 18
+      "leaves": 19
     },
     {
       "name": "Sprint 5",
@@ -62,15 +62,15 @@
       "end": "2027-02-12",
       "hours": 348,
       "swp": 58,
-      "leaves": 17
+      "leaves": 16
     },
     {
       "name": "Sprint 6",
       "start": "2027-02-15",
       "end": "2027-02-26",
-      "hours": 360,
-      "swp": 60,
-      "leaves": 20
+      "hours": 378,
+      "swp": 63,
+      "leaves": 21
     },
     {
       "name": "Sprint 7",
@@ -84,25 +84,25 @@
       "name": "Sprint 8",
       "start": "2027-03-15",
       "end": "2027-03-26",
-      "hours": 288,
-      "swp": 48,
+      "hours": 294,
+      "swp": 49,
       "leaves": 18
     },
     {
       "name": "Sprint 9",
       "start": "2027-03-29",
       "end": "2027-04-09",
-      "hours": 144,
-      "swp": 24,
-      "leaves": 9
+      "hours": 120,
+      "swp": 20,
+      "leaves": 8
     },
     {
       "name": "Sprint 10",
       "start": "2027-04-12",
       "end": "2027-04-23",
-      "hours": 72,
-      "swp": 12,
-      "leaves": 4
+      "hours": 84,
+      "swp": 14,
+      "leaves": 5
     },
     {
       "name": "Sprint 11",
@@ -255,12 +255,12 @@
       "assignee": "Dev BE-2"
     },
     "E01-05a": {
-      "sprint": 5,
-      "assignee": "Dev BE-1"
+      "sprint": 4,
+      "assignee": "Dev BE-3"
     },
     "E01-05b": {
       "sprint": 5,
-      "assignee": "Dev BE-2"
+      "assignee": "Dev BE-1"
     },
     "E01-06": {
       "sprint": 1,
@@ -384,11 +384,11 @@
     },
     "E03-04a": {
       "sprint": 5,
-      "assignee": "Dev BE-3"
+      "assignee": "Dev BE-2"
     },
     "E03-04b": {
       "sprint": 5,
-      "assignee": "Dev BE-1"
+      "assignee": "Dev BE-3"
     },
     "E03-05a": {
       "sprint": 5,
@@ -398,17 +398,21 @@
       "sprint": 5,
       "assignee": "Dev DB-2"
     },
+    "E03-05c": {
+      "sprint": 6,
+      "assignee": "QA-1"
+    },
     "E03-06a": {
       "sprint": 5,
       "assignee": "Dev DB-1"
     },
     "E03-06b": {
       "sprint": 5,
-      "assignee": "Dev BE-2"
+      "assignee": "Dev BE-1"
     },
     "E03-07a": {
       "sprint": 5,
-      "assignee": "Dev BE-3"
+      "assignee": "Dev BE-2"
     },
     "E03-07b": {
       "sprint": 5,
@@ -416,7 +420,7 @@
     },
     "E03-08": {
       "sprint": 5,
-      "assignee": "Dev BE-1"
+      "assignee": "Dev BE-3"
     },
     "E03-09": {
       "sprint": 5,
@@ -436,7 +440,7 @@
     },
     "E04-02b": {
       "sprint": 5,
-      "assignee": "Dev BE-2"
+      "assignee": "Dev BE-1"
     },
     "E04-03": {
       "sprint": 3,
@@ -451,7 +455,7 @@
       "assignee": "Dev FE-1"
     },
     "E04-04c": {
-      "sprint": 5,
+      "sprint": 6,
       "assignee": "Dev FE-1"
     },
     "E04-05": {
@@ -479,12 +483,12 @@
       "assignee": "Dev BE-3"
     },
     "E05-03a": {
-      "sprint": 6,
-      "assignee": "Dev BE-1"
+      "sprint": 5,
+      "assignee": "Dev BE-2"
     },
     "E05-03b": {
       "sprint": 6,
-      "assignee": "Dev BE-2"
+      "assignee": "Dev BE-1"
     },
     "E05-04a": {
       "sprint": 4,
@@ -512,11 +516,11 @@
     },
     "E06-01a": {
       "sprint": 6,
-      "assignee": "Dev BE-3"
+      "assignee": "Dev BE-2"
     },
     "E06-01b": {
       "sprint": 6,
-      "assignee": "Dev BE-1"
+      "assignee": "Dev BE-3"
     },
     "E06-02": {
       "sprint": 1,
@@ -544,11 +548,11 @@
     },
     "E06-07a": {
       "sprint": 6,
-      "assignee": "Dev BE-3"
+      "assignee": "Dev BE-2"
     },
     "E06-07b": {
       "sprint": 6,
-      "assignee": "Dev BE-2"
+      "assignee": "Dev BE-3"
     },
     "E06-08": {
       "sprint": 6,
@@ -571,7 +575,7 @@
       "assignee": "Dev BE-2"
     },
     "E06-11a": {
-      "sprint": 6,
+      "sprint": 7,
       "assignee": "Dev FE-1"
     },
     "E06-11b": {
@@ -615,16 +619,16 @@
       "assignee": "Dev BE-2"
     },
     "E07-07a": {
-      "sprint": 7,
+      "sprint": 6,
       "assignee": "Dev BE-1"
     },
     "E07-07b": {
       "sprint": 7,
-      "assignee": "Dev BE-2"
+      "assignee": "Dev BE-1"
     },
     "E07-08": {
       "sprint": 7,
-      "assignee": "Dev BE-3"
+      "assignee": "Dev BE-2"
     },
     "E07-09": {
       "sprint": 1,
@@ -640,7 +644,7 @@
     },
     "E07-12": {
       "sprint": 7,
-      "assignee": "Dev BE-1"
+      "assignee": "Dev BE-2"
     },
     "E07-13": {
       "sprint": 1,
@@ -651,7 +655,7 @@
       "assignee": "Dev FE-1"
     },
     "E07-15": {
-      "sprint": 7,
+      "sprint": 8,
       "assignee": "Dev FE-1"
     },
     "E07-16a": {
@@ -663,7 +667,7 @@
       "assignee": "Dev FE-1"
     },
     "E07-16c": {
-      "sprint": 8,
+      "sprint": 9,
       "assignee": "Dev FE-1"
     },
     "E07-17": {
@@ -676,7 +680,7 @@
     },
     "E07-19a": {
       "sprint": 7,
-      "assignee": "Dev BE-2"
+      "assignee": "Dev BE-1"
     },
     "E07-19b": {
       "sprint": 7,
@@ -708,27 +712,27 @@
     },
     "E08-04": {
       "sprint": 4,
-      "assignee": "Dev BE-1"
+      "assignee": "Dev BE-3"
     },
     "E08-05": {
       "sprint": 7,
-      "assignee": "Dev BE-1"
+      "assignee": "Dev BE-2"
     },
     "E08-06": {
       "sprint": 7,
-      "assignee": "Dev BE-2"
+      "assignee": "Dev BE-1"
     },
     "E08-07a": {
-      "sprint": 8,
-      "assignee": "Dev BE-1"
+      "sprint": 7,
+      "assignee": "Dev BE-2"
     },
     "E08-07b": {
       "sprint": 8,
-      "assignee": "Dev BE-2"
+      "assignee": "Dev BE-1"
     },
     "E08-08a": {
       "sprint": 8,
-      "assignee": "Dev BE-3"
+      "assignee": "Dev BE-2"
     },
     "E08-08b": {
       "sprint": 8,
@@ -736,19 +740,19 @@
     },
     "E08-09": {
       "sprint": 8,
-      "assignee": "Dev BE-1"
+      "assignee": "Dev BE-2"
     },
     "E08-10": {
       "sprint": 8,
-      "assignee": "Dev BE-2"
+      "assignee": "Dev BE-1"
     },
     "E08-11": {
       "sprint": 6,
-      "assignee": "Dev BE-1"
+      "assignee": "Dev BE-3"
     },
     "E08-12a": {
       "sprint": 8,
-      "assignee": "Dev BE-1"
+      "assignee": "Dev BE-3"
     },
     "E08-12b": {
       "sprint": 8,
@@ -756,19 +760,19 @@
     },
     "E08-13": {
       "sprint": 8,
-      "assignee": "Dev BE-3"
+      "assignee": "Dev BE-1"
     },
     "E08-14": {
       "sprint": 8,
       "assignee": "Dev BE-2"
     },
     "E08-15": {
-      "sprint": 9,
+      "sprint": 8,
       "assignee": "Dev BE-1"
     },
     "E08-16": {
       "sprint": 9,
-      "assignee": "Dev BE-2"
+      "assignee": "Dev BE-1"
     },
     "E08-17a": {
       "sprint": 9,
@@ -779,7 +783,7 @@
       "assignee": "Dev FE-1"
     },
     "E08-17c": {
-      "sprint": 9,
+      "sprint": 10,
       "assignee": "Dev FE-1"
     },
     "E08-18": {
@@ -936,11 +940,11 @@
     },
     "E10-18": {
       "sprint": 4,
-      "assignee": "Dev BE-2"
+      "assignee": "Dev BE-1"
     },
     "E10-19a": {
       "sprint": 4,
-      "assignee": "Dev BE-3"
+      "assignee": "Dev BE-2"
     },
     "E10-19b": {
       "sprint": 4,

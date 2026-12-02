@@ -1422,22 +1422,37 @@
           },
           {
             "id": "E03-05b",
-            "title": "Policy RLS theo ba mẫu cho toàn bộ bảng đích và test bảng nhân vai trò",
+            "title": "Policy RLS theo ba mẫu cho toàn bộ bảng đích",
             "role": "DB",
             "acceptance": [
               "Ba mẫu policy (đọc theo quyền, ghi theo quyền, chỉ-thêm) được sinh từ danh sách bảng; mỗi bảng khai báo mẫu của nó.",
-              "Test chạy mỗi bảng nhân mỗi vai trò nhân select, insert, update, delete và so với kỳ vọng từ ma trận."
+              "Mỗi bảng đích có đúng một mẫu policy khai báo; bảng chỉ-thêm không có policy sửa hoặc xóa; R-AUD chỉ có quyền select."
             ],
             "scope": 3,
             "complexity": 3,
-            "why_scope": "Ba mẫu policy và một bộ sinh áp lên danh sách bảng đích, cùng bộ test bảng nhân vai trò.",
+            "why_scope": "Ba mẫu policy và một bộ sinh áp lên danh sách bảng đích; phần test ma trận tách sang E03-05c.",
             "why_complexity": "Nhiều quy tắc có nguồn rõ trên khoảng 39 bảng, phải khớp với API (E03-04) vì lệch hai tầng là nguồn lỗi (ADR-006).",
             "swp": 5,
             "hours": 30
+          },
+          {
+            "id": "E03-05c",
+            "title": "Test ma trận vai trò × bảng cho RLS",
+            "role": "QA",
+            "acceptance": [
+              "Test chạy mỗi bảng nhân mỗi vai trò nhân select, insert, update, delete và so với kỳ vọng từ ma trận.",
+              "Mọi bảng chỉ-thêm bị từ chối update và delete ở mọi vai trò, kể cả khi gọi thẳng vào CSDL không qua API."
+            ],
+            "scope": 2,
+            "complexity": 3,
+            "why_scope": "Một bộ test sinh từ ma trận quyền, chạy trên toàn bộ bảng đích và các vai trò.",
+            "why_complexity": "Nhiều tổ hợp bảng × vai trò × thao tác có nguồn rõ (ma trận quyền); khó ở chỗ giữ bộ test khớp với ma trận và với kiểm quyền ở API (E03-04).",
+            "swp": 3,
+            "hours": 18
           }
         ],
-        "swp": 8,
-        "hours": 48,
+        "swp": 11,
+        "hours": 66,
         "rollup": true
       },
       {
@@ -1888,12 +1903,12 @@
               "Nút 検品確定 khóa khi chưa chọn SKU hoặc đang gửi; nhãn ngưỡng ⑧ và version ⑬ lấy từ dữ liệu trả về, không viết cứng."
             ],
             "constraint": "ngưỡng 3 dải nhiệt có version",
-            "scope": 2,
+            "scope": 3,
             "complexity": 3,
-            "why_scope": "Một màn đơn giản với một form (SCR-02-02 §2).",
+            "why_scope": "Ba thành phần: form nhiều trường theo lane, ô tải 1–5 ảnh với kiểm định dạng và dung lượng, và bố cục màn hình dùng chung ở cửa nhập (nút lớn, một cột, báo lỗi rõ).",
             "why_complexity": "Nhiều nhánh hiển thị theo SKU, lane và vùng nhiệt (§7 Conditional UI) cùng kiểm client.",
-            "swp": 3,
-            "hours": 18
+            "swp": 5,
+            "hours": 30
           },
           {
             "id": "E04-04b",
@@ -1928,8 +1943,8 @@
             "hours": 12
           }
         ],
-        "swp": 8,
-        "hours": 48,
+        "swp": 10,
+        "hours": 60,
         "rollup": true
       },
       {
@@ -4032,13 +4047,13 @@
               "TC-DH-07d (10′+10′+9′ = 29′), 07e (9′×3) và 07g (5′+25′) không reset và bị CONTINUOUS_DRIVING (5:20 với 07d/07e).",
               "Các tham số break_each_min, break_total_min, break_near_min, break_short_max_consecutive đều đọc từ version quy tắc; đổi tham số trong test đổi kết quả."
             ],
-            "scope": 2,
+            "scope": 1,
             "complexity": 4,
-            "why_scope": "Một hàm thuần có ba biến trạng thái và test cho bảy ca.",
+            "why_scope": "Một hàm thuần có ba biến trạng thái; bảy ca test nằm trong cùng hàm.",
             "why_complexity": "Quy tắc đặc thù nhiều ca biên, khác hẳn hành vi hiện có (một leg 30 phút mới reset); luật ghép từ Q&A của Bộ Y tế, Lao động và Phúc lợi nên phải xác nhận ở E08-19.",
             "constraint": "giờ lái xe tải 2024",
-            "swp": 5,
-            "hours": 30
+            "swp": 2,
+            "hours": 12
           },
           {
             "id": "E08-03c",
@@ -4058,8 +4073,8 @@
             "hours": 12
           }
         ],
-        "swp": 8,
-        "hours": 48,
+        "swp": 5,
+        "hours": 30,
         "rollup": true
       },
       {

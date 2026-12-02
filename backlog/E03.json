@@ -32,7 +32,9 @@
         "Mỗi dòng `role_permissions` truy được về một ô của `permissions-matrix.md` §3 hoặc một dòng §4."
       ],
       "constraint": null,
-      "depends_on": ["E01-04"],
+      "depends_on": [
+        "E01-04"
+      ],
       "subs": [
         {
           "id": "E03-01a",
@@ -83,7 +85,11 @@
         "Người dùng `active = false` không vào được dù IdP xác thực thành công."
       ],
       "constraint": null,
-      "depends_on": ["E01-02", "E01-04", "E03-01"],
+      "depends_on": [
+        "E01-02",
+        "E01-04",
+        "E03-01"
+      ],
       "subs": [
         {
           "id": "E03-02a",
@@ -132,7 +138,9 @@
         "Mọi thao tác ghi trên thiết bị dùng chung gắn đúng người đang đăng nhập; request ghi không có người dùng bị từ chối."
       ],
       "constraint": null,
-      "depends_on": ["E03-02"],
+      "depends_on": [
+        "E03-02"
+      ],
       "subs": [
         {
           "id": "E03-03a",
@@ -180,7 +188,11 @@
         "Đổi `role_permissions` có hiệu lực không cần triển khai lại."
       ],
       "constraint": null,
-      "depends_on": ["E01-05", "E03-01", "E03-02"],
+      "depends_on": [
+        "E01-05",
+        "E03-01",
+        "E03-02"
+      ],
       "subs": [
         {
           "id": "E03-04a",
@@ -228,7 +240,15 @@
         "Test chạy trực tiếp ở tầng CSDL với từng vai trò, không qua API."
       ],
       "constraint": null,
-      "depends_on": ["E01-04", "E02-08", "E02-09", "E02-10", "E02-11", "E02-12", "E03-01"],
+      "depends_on": [
+        "E01-04",
+        "E02-08",
+        "E02-09",
+        "E02-10",
+        "E02-11",
+        "E02-12",
+        "E03-01"
+      ],
       "subs": [
         {
           "id": "E03-05a",
@@ -245,16 +265,29 @@
         },
         {
           "id": "E03-05b",
-          "title": "Policy RLS theo ba mẫu cho toàn bộ bảng đích và test bảng nhân vai trò",
+          "title": "Policy RLS theo ba mẫu cho toàn bộ bảng đích",
           "role": "DB",
           "acceptance": [
             "Ba mẫu policy (đọc theo quyền, ghi theo quyền, chỉ-thêm) được sinh từ danh sách bảng; mỗi bảng khai báo mẫu của nó.",
-            "Test chạy mỗi bảng nhân mỗi vai trò nhân select, insert, update, delete và so với kỳ vọng từ ma trận."
+            "Mỗi bảng đích có đúng một mẫu policy khai báo; bảng chỉ-thêm không có policy sửa hoặc xóa; R-AUD chỉ có quyền select."
           ],
           "scope": 3,
           "complexity": 3,
-          "why_scope": "Ba mẫu policy và một bộ sinh áp lên danh sách bảng đích, cùng bộ test bảng nhân vai trò.",
+          "why_scope": "Ba mẫu policy và một bộ sinh áp lên danh sách bảng đích; phần test ma trận tách sang E03-05c.",
           "why_complexity": "Nhiều quy tắc có nguồn rõ trên khoảng 39 bảng, phải khớp với API (E03-04) vì lệch hai tầng là nguồn lỗi (ADR-006)."
+        },
+        {
+          "id": "E03-05c",
+          "title": "Test ma trận vai trò × bảng cho RLS",
+          "role": "QA",
+          "acceptance": [
+            "Test chạy mỗi bảng nhân mỗi vai trò nhân select, insert, update, delete và so với kỳ vọng từ ma trận.",
+            "Mọi bảng chỉ-thêm bị từ chối update và delete ở mọi vai trò, kể cả khi gọi thẳng vào CSDL không qua API."
+          ],
+          "scope": 2,
+          "complexity": 3,
+          "why_scope": "Một bộ test sinh từ ma trận quyền, chạy trên toàn bộ bảng đích và các vai trò.",
+          "why_complexity": "Nhiều tổ hợp bảng × vai trò × thao tác có nguồn rõ (ma trận quyền); khó ở chỗ giữ bộ test khớp với ma trận và với kiểm quyền ở API (E03-04)."
         }
       ]
     },
@@ -276,7 +309,13 @@
         "Khi APPROVED, hành động nghiệp vụ, dòng chỉ-thêm tương ứng và `audit_events` ghi trong một giao dịch; một bước lỗi thì không bước nào được ghi và yêu cầu vẫn PENDING."
       ],
       "constraint": null,
-      "depends_on": ["E01-04", "E02-07", "E02-12", "E03-01", "E03-04"],
+      "depends_on": [
+        "E01-04",
+        "E02-07",
+        "E02-12",
+        "E03-01",
+        "E03-04"
+      ],
       "subs": [
         {
           "id": "E03-06a",
@@ -325,7 +364,13 @@
         "Màn SCR-01-08 hiển thị giá trị trước và sau, nút duyệt và từ chối chỉ hiện với R-APR và bị khóa khi người xem là người đề xuất."
       ],
       "constraint": null,
-      "depends_on": ["E02-02", "E02-03", "E02-04", "E02-06", "E03-04"],
+      "depends_on": [
+        "E02-02",
+        "E02-03",
+        "E02-04",
+        "E02-06",
+        "E03-04"
+      ],
       "subs": [
         {
           "id": "E03-07a",
@@ -375,7 +420,10 @@
       "why_scope": "Một lát cắt nhỏ gồm màn, API và bảng `user_roles` đã có.",
       "why_complexity": "Có vài validation (tự gán, thu hồi, MFA) và khuôn mẫu CRUD rõ.",
       "constraint": null,
-      "depends_on": ["E03-03", "E03-04"]
+      "depends_on": [
+        "E03-03",
+        "E03-04"
+      ]
     },
     {
       "id": "E03-09",
@@ -396,7 +444,9 @@
       "why_scope": "Một thành phần giao diện (menu và bảo vệ route) trên trang khung.",
       "why_complexity": "Có vài nhánh đơn giản (hợp quyền nhiều vai trò, truy cập trực tiếp).",
       "constraint": null,
-      "depends_on": ["E03-04"]
+      "depends_on": [
+        "E03-04"
+      ]
     }
   ],
   "not_covered": [

@@ -117,9 +117,9 @@
             "TC-DH-07d (10′+10′+9′ = 29′), 07e (9′×3) và 07g (5′+25′) không reset và bị CONTINUOUS_DRIVING (5:20 với 07d/07e).",
             "Các tham số break_each_min, break_total_min, break_near_min, break_short_max_consecutive đều đọc từ version quy tắc; đổi tham số trong test đổi kết quả."
           ],
-          "scope": 2,
+          "scope": 1,
           "complexity": 4,
-          "why_scope": "Một hàm thuần có ba biến trạng thái và test cho bảy ca.",
+          "why_scope": "Một hàm thuần có ba biến trạng thái; bảy ca test nằm trong cùng hàm.",
           "why_complexity": "Quy tắc đặc thù nhiều ca biên, khác hẳn hành vi hiện có (một leg 30 phút mới reset); luật ghép từ Q&A của Bộ Y tế, Lao động và Phúc lợi nên phải xác nhận ở E08-19.",
           "constraint": "giờ lái xe tải 2024"
         },
