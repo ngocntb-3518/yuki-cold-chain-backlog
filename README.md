@@ -6,7 +6,7 @@
 
 - **Nguồn:** backlog được break từ bộ thiết kế LAB-4 nộp ngày 01/12/2026.
 - **PREMISE.md có thay đổi so với LAB-4:** có, gồm 19 chỗ sửa/thêm spec, 55 giả định bổ sung và 9 hướng đã chốt (xem [PREMISE.md](PREMISE.md)).
-- **Quy mô:** 10 epic, 125 issue, 113 sub-issue (185 mục lá), 515 SWP, 3090 giờ ước lượng (1 SWP = 6 giờ).
+- **Quy mô:** 10 epic, 126 issue, 113 sub-issue (186 mục lá), 515 SWP, 3090 giờ ước lượng (1 SWP = 6 giờ).
 - **Sprint giả lập đã chạy:** Sprint 1 (2026-12-07 đến 2026-12-18), báo cáo ở cuối ngày thứ 8. Kế hoạch có 12 sprint; đội, tốc độ và trạng thái là giả định, không phải tiến độ thật.
 - **Skill chấm SWP:** do người làm tự viết (`skills/swp-scoring`), không phải skill chuẩn của khóa học.
 
@@ -19,7 +19,7 @@
 | Báo cáo HTML của skill chấm SWP (trang web) | https://ngocntb-3518.github.io/yuki-cold-chain-backlog/swp-report/swp-report.html |
 | Báo cáo HTML trong repo (mã nguồn) | [swp-report/swp-report.html](swp-report/swp-report.html) |
 
-**Kiểm tra truy cập công khai:** Ngày 02/12/2026 đã mở thử repo, README, một issue, GitHub Project, trang báo cáo HTML (GitHub Pages) và ảnh burndown bằng yêu cầu HTTP không kèm thông tin đăng nhập; cả sáu đường dẫn đều trả về 200, và API công khai báo repo ở chế độ public với 248 issue. Đây là kiểm tra tương đương cửa sổ ẩn danh, chưa dùng cửa sổ ẩn danh của trình duyệt.
+**Kiểm tra truy cập công khai:** Ngày 02/12/2026, sau khi đồng bộ lại đợt rà soát lần 2, đã mở thử repo, README, một issue (#249), GitHub Project, trang báo cáo HTML (GitHub Pages, đã dựng lại từ commit mới nhất) và ảnh burndown bằng yêu cầu HTTP không kèm thông tin đăng nhập; cả sáu đường dẫn đều trả về 200 (trang README lần đầu báo 503 thoáng qua, thử lại được 200), và API công khai báo repo ở chế độ public với 249 issue. Đây là kiểm tra tương đương cửa sổ ẩn danh, chưa dùng cửa sổ ẩn danh của trình duyệt.
 
 ## Cấu trúc repo
 
