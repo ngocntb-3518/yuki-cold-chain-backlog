@@ -39,10 +39,28 @@ def convert(text, mp):
     return "\n".join(out), used
 
 
+LINK = re.compile(r"\[(E\d\d(?:-\d\d[a-z]?)?) \(#\d+\)\]\[i\d+\]")
+
+
+def revert():
+    """Back to plain item codes: drop the reference definitions and the marker (used before editing the texts)."""
+    for name in FILES:
+        path = ROOT / name
+        text = path.read_text(encoding="utf-8")
+        if MARK not in text:
+            continue
+        body = text[: text.index(MARK)].rstrip("\n")
+        path.write_text(LINK.sub(r"\1", body) + "\n", encoding="utf-8")
+        print(name, ": đã gỡ liên kết")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--revert", action="store_true")
     args = ap.parse_args()
+    if args.revert:
+        return revert()
     mp = json.loads((ROOT / "backlog/github-map.json").read_text(encoding="utf-8"))
     for name in FILES:
         path = ROOT / name

@@ -2221,13 +2221,13 @@
     "parent": "E10",
     "item_id": "PVTI_lAHOCwELn84BuMCuzhNpQsI"
   },
-  "E03-05c": {
+  "E03-10": {
     "number": 249,
     "id": 6739226541,
     "node_id": "I_kwDOWDnbp88AAAABkbBvrQ",
     "url": "https://github.com/ngocntb-3518/yuki-cold-chain-backlog/issues/249",
     "linked": true,
-    "parent": "E03-05",
+    "parent": "E03",
     "item_id": "PVTI_lAHOCwELn84BuMCuzhNrQYM"
   }
 }

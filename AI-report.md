@@ -11,7 +11,7 @@ Báo cáo gồm ba phần theo đề: (1) skill và prompt cho từng việc, (2
 Đề dùng "skill chấm SWP" nhưng người làm không có skill chuẩn của khóa học: tôi tìm trong bộ skill của kit và trên Drive đều không thấy. Người làm chọn phương án để AI **tự viết skill** (có nói rõ rủi ro là không giống skill chuẩn). Kết quả là `skills/swp-scoring`:
 
 - Thang Scope (độ rộng, 1–5) và Complexity (độ khó, 1–5), tích S×C quy ra SWP Fibonacci; **1 SWP = 6 giờ**; trần 8 SWP cho issue và 5 SWP cho sub-issue; issue có sub-issue lấy tổng các sub.
-- Script `swp_score.py` tính điểm, kiểm trần, kiểm thiếu lý do chấm, kiểm `depends_on` trỏ sai mã và **kiểm vòng phụ thuộc** (thêm sau review, xem 2.3), rồi xuất báo cáo HTML (`swp-report/swp-report.html`). Có 10 unit test, đều đạt.
+- Script `swp_score.py` tính điểm, kiểm trần, kiểm thiếu lý do chấm, kiểm `depends_on` trỏ sai mã và **kiểm vòng phụ thuộc** và **kiểm tổng SWP của issue cha** (cả hai thêm sau review, xem 2.3), rồi xuất báo cáo HTML (`swp-report/swp-report.html`). Có 12 unit test, đều đạt.
 - Skill không đọc spec. AI chấm S và C kèm một câu lý do dẫn tới điều cụ thể trong spec, script mới tính ra SWP và giờ.
 
 ### 1.2 Prompt cho từng việc
@@ -31,10 +31,11 @@ Báo cáo gồm ba phần theo đề: (1) skill và prompt cho từng việc, (2
 Phần này do công cụ `tools/github-sync` (dùng `gh` và GraphQL của GitHub) thực hiện sau khi người làm đồng ý tạo công khai:
 
 1. Chạy thử không ghi gì (`--dry-run` là mặc định) để xem số mục và nội dung issue.
-2. Tạo repo public, nhãn, rồi **248 issue** theo thứ tự cố định. Repo mới nên issue thứ n có số n, nhờ vậy số issue được tính trước và thân issue được viết đúng `#số` ngay lần tạo đầu, không cần sửa lại. Mỗi sub-issue được gắn vào issue cha bằng API sub-issue.
+2. Tạo repo public, nhãn, rồi **248 issue** theo thứ tự cố định (sau đợt rà soát lần 2 thêm 1 issue, thành 249: 10 epic, 126 issue, 113 sub-issue). Repo mới nên issue thứ n có số n, nhờ vậy số issue được tính trước và thân issue được viết đúng `#số` ngay lần tạo đầu, không cần sửa lại. Mỗi sub-issue được gắn vào issue cha bằng API sub-issue.
 3. Tạo Project public với các trường: Status (5 trạng thái), Loại (Epic/Issue/Sub-issue), Epic, **SWP (đã rà soát mẫu)**, **Giờ ước lượng**, Người phụ trách (giả định), Ràng buộc đặc thù và Iteration (12 Sprint).
 4. Đưa issue vào Project và ghi giá trị cho từng trường theo lô 20 thao tác một lần.
-5. **Kiểm chứng:** so từng mục trên Project với `scored.json` và `sprint-plan.json` (loại, SWP, giờ, Iteration, trạng thái). Kết quả: 248/248 mục, 0 lệch.
+5. **Kiểm chứng:** so từng mục trên Project với `scored.json` và `sprint-plan.json` (loại, SWP, giờ, Iteration, trạng thái). Kết quả sau lần tạo đầu: 248/248 mục, 0 lệch; sau đợt rà soát lần 2 và đồng bộ lại: 249/249 mục, 0 lệch.
+6. **Đồng bộ thay đổi sau này:** `tools/github-sync/sync_changes.py` so dữ liệu hiện tại với bản đã commit, chỉ tạo mục mới, sửa nội dung, đổi issue cha và ghi lại giá trị Project cho mục đổi (chạy thử không ghi gì trước khi áp dụng).
 
 ## 2. Review output của AI
 
@@ -45,6 +46,7 @@ Phần này do công cụ `tools/github-sync` (dùng `gh` và GraphQL của GitH
 | Tự kiểm khi viết | Từng agent | Kiểm cú pháp JSON; chạy script chấm và đọc cảnh báo; ghi riêng chỗ không chắc vào báo cáo cuối |
 | Điều phối kiểm tra | AI điều phối | Chạy script chấm và lập kế hoạch sau mỗi thay đổi dữ liệu; chạy thử công cụ đồng bộ ở chế độ không ghi; kiểm tra các con số bất thường |
 | Review độc lập | Agent `reviewer` | 18 phát hiện (2 nặng, 7 vừa, 9 nhẹ), 38 khẳng định được kiểm lại, tính lại số liệu bằng script |
+| Rà soát điểm SWP lần 2 | AI điều phối (cùng AI đã chấm) | Người làm giao "bạn cứ làm đi": AI đọc lại 8 issue đại diện, chấm lại theo ý kiến của mình rồi đồng bộ lên GitHub. Đây **không phải** review độc lập |
 | Kiểm chứng sau khi tạo | Script | So từng mục trên GitHub Project với dữ liệu gốc |
 
 ### 2.2 Con người tham gia ở bước nào
@@ -68,6 +70,10 @@ Phần này do công cụ `tools/github-sync` (dùng `gh` và GraphQL của GitH
 | 10 | Chú thích đếm sai trong `task-breakdown.md` (54/20 thay vì 36/18 xử lý); hai sub-issue có ràng buộc riêng bị thiếu ở mục 3; hai issue tách sub dù chưa đạt ngưỡng | Review độc lập | Đếm lại từ chính bảng, bổ sung hai hàng, ghi ngoại lệ có lý do |
 | 11 | **Sáu mục Project "tồn tại" nhưng không hiển thị** (#20, #34, #35, #36, #85, #86): GitHub báo đã thêm nhưng danh sách Project vẫn thiếu | Bước kiểm chứng so từng mục sau khi đồng bộ (242/248) | Xóa rồi thêm lại sáu mục, ghi lại giá trị trường; kiểm chứng lại: 248/248, 0 lệch |
 | 12 | Hai agent viết tài liệu bị dừng giữa chừng vì chạm giới hạn dùng 5 giờ, chưa ghi file nào | Thông báo lỗi của hệ thống | Cho chạy lại từ đầu khi hạn mức reset; kiểm tra lại file đầu ra |
+| 13 | **Rà soát lần 2 làm hai issue cha vượt trần 8 SWP** (E03-05 lên 11, E04-04 lên 10) mà skill không báo, vì chỉ kiểm trần của từng sub-issue | Điều phối chạy lại tổng theo issue cha | Thêm kiểm "tổng sub-issue vượt trần issue" vào skill kèm 2 test; tách phần test ma trận RLS (E03-05c) thành issue độc lập E03-10 |
+| 14 | **Nhận xét sai của chính AI:** định nâng E04-04a lên 5 SWP nhưng tính trùng phần ô ảnh đã nằm ở E04-04c | Đọc lại sub-issue anh em khi tách E03-05c | Rút lại, E04-04a giữ 3 SWP, đồng bộ lại GitHub |
+| 15 | **Nhận xét sai khác:** cho rằng E02-12a gộp hai việc, nhưng thực tế đã tách thành a và b | Đọc lại dữ liệu | Rút lại, giữ nguyên E02-12a; chỉ hạ E08-03b (5 xuống 2 SWP) |
+| 16 | Lần đầu sau rà soát, GitHub không khớp dữ liệu cục bộ (issue #249 còn tên E03-05c là sub-issue, E04-04a ở 5 SWP) | So dữ liệu với bản đã commit | Mở rộng `sync_changes.py` cho đổi tên, đổi loại, đổi issue cha; áp dụng và kiểm chứng lại 249/249, 0 lệch |
 
 ## 3. Điểm đặc biệt và tự đánh giá
 

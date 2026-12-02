@@ -65,6 +65,16 @@ class SwpModelTest(unittest.TestCase):
         self.assertEqual(first, [l["id"] for _, _, l in review_sample(docs2)])
         self.assertEqual(first[0], "E01-09")
 
+    def test_parent_total_over_cap_is_an_error(self):
+        parent = leaf("E01-01", 1, 1, subs=[leaf("E01-01a", 3, 3), leaf("E01-01b", 3, 3)])  # 5 + 5 = 10 > 8
+        _, problems = score([doc(parent)])
+        self.assertTrue(any(p[0] == "E01-01" and p[1] == "ERROR" and "tổng sub-issue" in p[2] for p in problems))
+
+    def test_parent_total_at_cap_is_fine(self):
+        parent = leaf("E01-01", 1, 1, subs=[leaf("E01-01a", 2, 2), leaf("E01-01b", 3, 3)])  # 3 + 5 = 8
+        _, problems = score([doc(parent)])
+        self.assertFalse(any("tổng sub-issue" in p[2] for p in problems))
+
     def test_dependency_cycle_is_an_error(self):
         a = leaf("E01-01", 2, 2, depends_on=["E01-02a"])
         b = leaf("E01-02", 1, 1, subs=[leaf("E01-02a", 2, 2)], depends_on=["E01-01"])

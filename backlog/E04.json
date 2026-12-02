@@ -178,9 +178,9 @@
             "Nút 検品確定 khóa khi chưa chọn SKU hoặc đang gửi; nhãn ngưỡng ⑧ và version ⑬ lấy từ dữ liệu trả về, không viết cứng."
           ],
           "constraint": "ngưỡng 3 dải nhiệt có version",
-          "scope": 3,
+          "scope": 2,
           "complexity": 3,
-          "why_scope": "Ba thành phần: form nhiều trường theo lane, ô tải 1–5 ảnh với kiểm định dạng và dung lượng, và bố cục màn hình dùng chung ở cửa nhập (nút lớn, một cột, báo lỗi rõ).",
+          "why_scope": "Một màn đơn giản với một form (SCR-02-02 §2).",
           "why_complexity": "Nhiều nhánh hiển thị theo SKU, lane và vùng nhiệt (§7 Conditional UI) cùng kiểm client."
         },
         {

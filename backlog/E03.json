@@ -275,19 +275,6 @@
           "complexity": 3,
           "why_scope": "Ba mẫu policy và một bộ sinh áp lên danh sách bảng đích; phần test ma trận tách sang E03-05c.",
           "why_complexity": "Nhiều quy tắc có nguồn rõ trên khoảng 39 bảng, phải khớp với API (E03-04) vì lệch hai tầng là nguồn lỗi (ADR-006)."
-        },
-        {
-          "id": "E03-05c",
-          "title": "Test ma trận vai trò × bảng cho RLS",
-          "role": "QA",
-          "acceptance": [
-            "Test chạy mỗi bảng nhân mỗi vai trò nhân select, insert, update, delete và so với kỳ vọng từ ma trận.",
-            "Mọi bảng chỉ-thêm bị từ chối update và delete ở mọi vai trò, kể cả khi gọi thẳng vào CSDL không qua API."
-          ],
-          "scope": 2,
-          "complexity": 3,
-          "why_scope": "Một bộ test sinh từ ma trận quyền, chạy trên toàn bộ bảng đích và các vai trò.",
-          "why_complexity": "Nhiều tổ hợp bảng × vai trò × thao tác có nguồn rõ (ma trận quyền); khó ở chỗ giữ bộ test khớp với ma trận và với kiểm quyền ở API (E03-04)."
         }
       ]
     },
@@ -446,6 +433,30 @@
       "constraint": null,
       "depends_on": [
         "E03-04"
+      ]
+    },
+    {
+      "id": "E03-10",
+      "title": "Test ma trận vai trò × bảng cho RLS",
+      "role": "QA",
+      "specs": [
+        "adr/ADR-006-rbac-maker-checker.md (Quyết định 2, tầng hai; Hệ quả)",
+        "database/data-model-target.md §6 (RLS, Chỉ thêm)",
+        "database/prototype-vs-design-gaps.md GAP-01",
+        "permissions/permissions-matrix.md §1"
+      ],
+      "summary": "Bộ test ở tầng CSDL kiểm RLS theo ma trận quyền: với mỗi bảng đích, mỗi vai trò và mỗi thao tác (select, insert, update, delete), kết quả phải khớp ma trận, kể cả khi gọi thẳng vào CSDL không qua API. Bổ sung cho kiểm quyền ở tầng API (E03-04) và policy ở E03-05.",
+      "acceptance": [
+        "Test chạy mỗi bảng nhân mỗi vai trò nhân select, insert, update, delete và so với kỳ vọng từ ma trận.",
+        "Mọi bảng chỉ-thêm bị từ chối update và delete ở mọi vai trò, kể cả khi gọi thẳng vào CSDL không qua API."
+      ],
+      "scope": 2,
+      "complexity": 3,
+      "why_scope": "Một bộ test sinh từ ma trận quyền, chạy trên toàn bộ bảng đích và các vai trò.",
+      "why_complexity": "Nhiều tổ hợp bảng × vai trò × thao tác có nguồn rõ (ma trận quyền); khó ở chỗ giữ bộ test khớp với ma trận và với kiểm quyền ở API (E03-04).",
+      "constraint": null,
+      "depends_on": [
+        "E03-05"
       ]
     }
   ],

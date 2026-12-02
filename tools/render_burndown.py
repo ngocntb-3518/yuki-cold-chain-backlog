@@ -134,7 +134,7 @@ def main():
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(build_svg(plan), encoding="utf-8")
-    print("đã ghi", out)
+    print("wrote", out)
 
 
 if __name__ == "__main__":

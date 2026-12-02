@@ -62,7 +62,7 @@
       "end": "2027-02-12",
       "hours": 348,
       "swp": 58,
-      "leaves": 16
+      "leaves": 17
     },
     {
       "name": "Sprint 6",
@@ -84,25 +84,25 @@
       "name": "Sprint 8",
       "start": "2027-03-15",
       "end": "2027-03-26",
-      "hours": 294,
-      "swp": 49,
+      "hours": 288,
+      "swp": 48,
       "leaves": 18
     },
     {
       "name": "Sprint 9",
       "start": "2027-03-29",
       "end": "2027-04-09",
-      "hours": 120,
-      "swp": 20,
+      "hours": 126,
+      "swp": 21,
       "leaves": 8
     },
     {
       "name": "Sprint 10",
       "start": "2027-04-12",
       "end": "2027-04-23",
-      "hours": 84,
-      "swp": 14,
-      "leaves": 5
+      "hours": 72,
+      "swp": 12,
+      "leaves": 4
     },
     {
       "name": "Sprint 11",
@@ -398,10 +398,6 @@
       "sprint": 5,
       "assignee": "Dev DB-2"
     },
-    "E03-05c": {
-      "sprint": 6,
-      "assignee": "QA-1"
-    },
     "E03-06a": {
       "sprint": 5,
       "assignee": "Dev DB-1"
@@ -425,6 +421,10 @@
     "E03-09": {
       "sprint": 5,
       "assignee": "Dev FE-1"
+    },
+    "E03-10": {
+      "sprint": 6,
+      "assignee": "QA-1"
     },
     "E04-01a": {
       "sprint": 1,
@@ -455,7 +455,7 @@
       "assignee": "Dev FE-1"
     },
     "E04-04c": {
-      "sprint": 6,
+      "sprint": 5,
       "assignee": "Dev FE-1"
     },
     "E04-05": {
@@ -575,7 +575,7 @@
       "assignee": "Dev BE-2"
     },
     "E06-11a": {
-      "sprint": 7,
+      "sprint": 6,
       "assignee": "Dev FE-1"
     },
     "E06-11b": {
@@ -655,7 +655,7 @@
       "assignee": "Dev FE-1"
     },
     "E07-15": {
-      "sprint": 8,
+      "sprint": 7,
       "assignee": "Dev FE-1"
     },
     "E07-16a": {
@@ -667,7 +667,7 @@
       "assignee": "Dev FE-1"
     },
     "E07-16c": {
-      "sprint": 9,
+      "sprint": 8,
       "assignee": "Dev FE-1"
     },
     "E07-17": {
@@ -783,7 +783,7 @@
       "assignee": "Dev FE-1"
     },
     "E08-17c": {
-      "sprint": 10,
+      "sprint": 9,
       "assignee": "Dev FE-1"
     },
     "E08-18": {

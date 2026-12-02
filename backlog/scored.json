@@ -1434,25 +1434,10 @@
             "why_complexity": "Nhiều quy tắc có nguồn rõ trên khoảng 39 bảng, phải khớp với API (E03-04) vì lệch hai tầng là nguồn lỗi (ADR-006).",
             "swp": 5,
             "hours": 30
-          },
-          {
-            "id": "E03-05c",
-            "title": "Test ma trận vai trò × bảng cho RLS",
-            "role": "QA",
-            "acceptance": [
-              "Test chạy mỗi bảng nhân mỗi vai trò nhân select, insert, update, delete và so với kỳ vọng từ ma trận.",
-              "Mọi bảng chỉ-thêm bị từ chối update và delete ở mọi vai trò, kể cả khi gọi thẳng vào CSDL không qua API."
-            ],
-            "scope": 2,
-            "complexity": 3,
-            "why_scope": "Một bộ test sinh từ ma trận quyền, chạy trên toàn bộ bảng đích và các vai trò.",
-            "why_complexity": "Nhiều tổ hợp bảng × vai trò × thao tác có nguồn rõ (ma trận quyền); khó ở chỗ giữ bộ test khớp với ma trận và với kiểm quyền ở API (E03-04).",
-            "swp": 3,
-            "hours": 18
           }
         ],
-        "swp": 11,
-        "hours": 66,
+        "swp": 8,
+        "hours": 48,
         "rollup": true
       },
       {
@@ -1629,6 +1614,32 @@
         ],
         "swp": 2,
         "hours": 12
+      },
+      {
+        "id": "E03-10",
+        "title": "Test ma trận vai trò × bảng cho RLS",
+        "role": "QA",
+        "specs": [
+          "adr/ADR-006-rbac-maker-checker.md (Quyết định 2, tầng hai; Hệ quả)",
+          "database/data-model-target.md §6 (RLS, Chỉ thêm)",
+          "database/prototype-vs-design-gaps.md GAP-01",
+          "permissions/permissions-matrix.md §1"
+        ],
+        "summary": "Bộ test ở tầng CSDL kiểm RLS theo ma trận quyền: với mỗi bảng đích, mỗi vai trò và mỗi thao tác (select, insert, update, delete), kết quả phải khớp ma trận, kể cả khi gọi thẳng vào CSDL không qua API. Bổ sung cho kiểm quyền ở tầng API (E03-04) và policy ở E03-05.",
+        "acceptance": [
+          "Test chạy mỗi bảng nhân mỗi vai trò nhân select, insert, update, delete và so với kỳ vọng từ ma trận.",
+          "Mọi bảng chỉ-thêm bị từ chối update và delete ở mọi vai trò, kể cả khi gọi thẳng vào CSDL không qua API."
+        ],
+        "scope": 2,
+        "complexity": 3,
+        "why_scope": "Một bộ test sinh từ ma trận quyền, chạy trên toàn bộ bảng đích và các vai trò.",
+        "why_complexity": "Nhiều tổ hợp bảng × vai trò × thao tác có nguồn rõ (ma trận quyền); khó ở chỗ giữ bộ test khớp với ma trận và với kiểm quyền ở API (E03-04).",
+        "constraint": null,
+        "depends_on": [
+          "E03-05"
+        ],
+        "swp": 3,
+        "hours": 18
       }
     ],
     "not_covered": [
@@ -1903,12 +1914,12 @@
               "Nút 検品確定 khóa khi chưa chọn SKU hoặc đang gửi; nhãn ngưỡng ⑧ và version ⑬ lấy từ dữ liệu trả về, không viết cứng."
             ],
             "constraint": "ngưỡng 3 dải nhiệt có version",
-            "scope": 3,
+            "scope": 2,
             "complexity": 3,
-            "why_scope": "Ba thành phần: form nhiều trường theo lane, ô tải 1–5 ảnh với kiểm định dạng và dung lượng, và bố cục màn hình dùng chung ở cửa nhập (nút lớn, một cột, báo lỗi rõ).",
+            "why_scope": "Một màn đơn giản với một form (SCR-02-02 §2).",
             "why_complexity": "Nhiều nhánh hiển thị theo SKU, lane và vùng nhiệt (§7 Conditional UI) cùng kiểm client.",
-            "swp": 5,
-            "hours": 30
+            "swp": 3,
+            "hours": 18
           },
           {
             "id": "E04-04b",
@@ -1943,8 +1954,8 @@
             "hours": 12
           }
         ],
-        "swp": 10,
-        "hours": 60,
+        "swp": 8,
+        "hours": 48,
         "rollup": true
       },
       {

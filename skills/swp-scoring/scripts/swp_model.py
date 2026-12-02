@@ -69,6 +69,8 @@ def score(docs):
                 issue["swp"] = sum(s["swp"] for s in issue["subs"])
                 issue["hours"] = sum(s["hours"] for s in issue["subs"])
                 issue["rollup"] = True
+                if issue["swp"] > MAX_ISSUE_SWP:  # the cap also holds for the total of an issue with sub-issues
+                    problems.append((issue["id"], "ERROR", "tổng sub-issue %d SWP vượt trần %d của issue, phải tách issue" % (issue["swp"], MAX_ISSUE_SWP)))
             else:
                 _score_leaf(issue, "issue", problems)
                 if issue.get("swp", 0) >= SPLIT_HINT_SWP:
